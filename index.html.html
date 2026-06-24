@@ -1,0 +1,3101 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="ERP Maintenance Pro — Sistem manajemen aset dan maintenance industri">
+<title>ERP Maintenance Pro</title>
+
+<!-- PWA Meta -->
+<meta name="theme-color" content="#185FA5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ERP Maint Pro">
+
+<!-- jsPDF for PDF export -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+<style>
+/* ===== RESET & BASE ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #ffffff;
+  --bg2: #f5f5f4;
+  --bg3: #efefed;
+  --bg-blue: #e6f1fb;
+  --bg-green: #eaf3de;
+  --bg-red: #fcebeb;
+  --bg-yellow: #faeeda;
+  --bg-teal: #e1f5ee;
+  --text: #1a1a18;
+  --text2: #5f5e5a;
+  --text3: #888780;
+  --blue: #185FA5;
+  --blue-dark: #0C447C;
+  --green: #3B6D11;
+  --red: #A32D2D;
+  --yellow: #854F0B;
+  --teal: #085041;
+  --border: rgba(0,0,0,0.12);
+  --border2: rgba(0,0,0,0.22);
+  --radius: 8px;
+  --radius-lg: 12px;
+  --shadow: 0 1px 6px rgba(0,0,0,0.08);
+  --shadow-lg: 0 4px 20px rgba(0,0,0,0.12);
+  --sidebar-w: 230px;
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1c1a; --bg2: #252523; --bg3: #2e2e2c;
+    --bg-blue: #0a2540; --bg-green: #0d2208; --bg-red: #2d0e0e; --bg-yellow: #2a1800;
+    --bg-teal: #042c1e;
+    --text: #f0ede8; --text2: #b4b2a9; --text3: #888780;
+    --blue: #4d9de0; --blue-dark: #7bb8eb;
+    --green: #7fc44a; --red: #e87070; --yellow: #f0b040; --teal: #4ecba5;
+    --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.18);
+  }
+}
+html { height: 100%; font-size: 14px; }
+body {
+  font-family: var(--font); color: var(--text); background: var(--bg3);
+  height: 100%; display: flex; flex-direction: column; line-height: 1.5;
+}
+a { color: var(--blue); text-decoration: none; }
+button { font-family: var(--font); cursor: pointer; }
+input, select, textarea { font-family: var(--font); }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* ===== TOP BAR ===== */
+#topbar {
+  background: var(--bg); border-bottom: 1px solid var(--border);
+  padding: 0 16px; display: flex; align-items: center; gap: 10px;
+  height: 52px; position: sticky; top: 0; z-index: 200; flex-shrink: 0;
+}
+.logo { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--text); }
+.logo .logo-icon { width: 30px; height: 30px; background: var(--blue); border-radius: 7px; display: flex; align-items: center; justify-content: center; }
+.logo .logo-icon svg { width: 18px; height: 18px; fill: white; }
+.company-tag { font-size: 12px; color: var(--text3); background: var(--bg2); padding: 3px 10px; border-radius: 20px; border: 1px solid var(--border); }
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.conn-badge { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; padding: 4px 10px; border-radius: 20px; background: var(--bg-green); color: var(--green); }
+.conn-badge.offline { background: var(--bg-red); color: var(--red); }
+.conn-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.top-btn { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 12px; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text); position: relative; }
+.top-btn:hover { background: var(--bg3); }
+.notif-dot { position: absolute; top: -3px; right: -3px; width: 16px; height: 16px; background: #e24b4a; border-radius: 50%; font-size: 9px; font-weight: 700; color: white; display: flex; align-items: center; justify-content: center; border: 2px solid var(--bg); }
+
+/* ===== LAYOUT ===== */
+#app { display: flex; flex: 1; overflow: hidden; }
+
+/* ===== SIDEBAR ===== */
+#sidebar {
+  width: var(--sidebar-w); background: var(--bg); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; overflow-y: auto; flex-shrink: 0;
+  padding: 10px 8px 20px;
+}
+.nav-section { margin-top: 14px; }
+.nav-section-label { font-size: 10px; font-weight: 700; color: var(--text3); padding: 4px 8px 6px; letter-spacing: .08em; text-transform: uppercase; }
+.nav-item {
+  display: flex; align-items: center; gap: 9px; padding: 8px 10px;
+  border-radius: var(--radius); cursor: pointer; font-size: 13px; color: var(--text2);
+  transition: background .12s, color .12s; user-select: none;
+}
+.nav-item:hover { background: var(--bg2); color: var(--text); }
+.nav-item.active { background: var(--bg-blue); color: var(--blue); font-weight: 600; }
+.nav-item svg { width: 17px; height: 17px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.nav-badge { margin-left: auto; background: #e24b4a; color: white; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 10px; min-width: 18px; text-align: center; }
+.nav-badge.warn { background: var(--yellow); }
+
+/* ===== CONTENT ===== */
+#content { flex: 1; overflow-y: auto; padding: 20px; }
+.page { display: none; }
+.page.active { display: block; }
+
+/* ===== PAGE HEADER ===== */
+.ph { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; gap: 12px; flex-wrap: wrap; }
+.ph-left h1 { font-size: 20px; font-weight: 700; }
+.ph-left p { font-size: 13px; color: var(--text2); margin-top: 2px; }
+.ph-right { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+/* ===== BUTTONS ===== */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px;
+  border-radius: var(--radius); border: 1px solid var(--border2); background: var(--bg);
+  color: var(--text); font-size: 13px; cursor: pointer; font-weight: 500; white-space: nowrap;
+  transition: background .12s;
+}
+.btn:hover { background: var(--bg2); }
+.btn:active { transform: scale(.98); }
+.btn-primary { background: var(--blue); border-color: var(--blue); color: white; }
+.btn-primary:hover { background: var(--blue-dark); border-color: var(--blue-dark); color: white; }
+.btn-danger { background: var(--bg-red); border-color: #f09595; color: var(--red); }
+.btn-danger:hover { background: #f7c1c1; }
+.btn-success { background: var(--bg-green); border-color: #c0dd97; color: var(--green); }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+.btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ===== ALERT ===== */
+.alert { display: flex; align-items: flex-start; gap: 10px; padding: 12px 16px; border-radius: var(--radius); margin-bottom: 16px; font-size: 13px; border: 1px solid; }
+.alert svg { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; margin-top: 1px; }
+.alert-warn { background: var(--bg-yellow); color: #5a3500; border-color: #fac775; }
+.alert-info { background: var(--bg-blue); color: #0a3060; border-color: #b5d4f4; }
+.alert-success { background: var(--bg-green); color: #1a3e06; border-color: #c0dd97; }
+.alert-danger { background: var(--bg-red); color: #5a1515; border-color: #f09595; }
+
+/* ===== STATS GRID ===== */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.stat-card { background: var(--bg2); border-radius: var(--radius); padding: 14px 16px; }
+.stat-label { font-size: 11px; color: var(--text2); margin-bottom: 6px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.stat-value { font-size: 26px; font-weight: 700; line-height: 1; }
+.stat-sub { font-size: 11px; color: var(--text3); margin-top: 5px; }
+.s-blue .stat-value { color: var(--blue); }
+.s-green .stat-value { color: var(--green); }
+.s-red .stat-value { color: var(--red); }
+.s-yellow .stat-value { color: var(--yellow); }
+
+/* ===== CARD ===== */
+.card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 16px; }
+.card-header { padding: 13px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.card-title { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.card-title svg { width: 16px; height: 16px; fill: none; stroke: var(--blue); stroke-width: 2; }
+.card-body { padding: 16px; }
+
+/* ===== TABLE ===== */
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; min-width: 600px; }
+th { text-align: left; padding: 9px 14px; font-size: 11px; font-weight: 700; color: var(--text2); background: var(--bg2); border-bottom: 1px solid var(--border); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+td { padding: 11px 14px; font-size: 13px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tbody tr:hover td { background: var(--bg2); }
+
+/* ===== BADGES ===== */
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.b-green { background: var(--bg-green); color: var(--green); }
+.b-red { background: var(--bg-red); color: var(--red); }
+.b-yellow { background: var(--bg-yellow); color: var(--yellow); }
+.b-blue { background: var(--bg-blue); color: var(--blue); }
+.b-gray { background: var(--bg2); color: var(--text2); border: 1px solid var(--border); }
+.b-teal { background: var(--bg-teal); color: var(--teal); }
+.b-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+/* ===== FORM ===== */
+.form-group { margin-bottom: 14px; }
+.form-label { display: block; font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 5px; text-transform: uppercase; letter-spacing: .04em; }
+.form-label span { color: var(--red); margin-left: 2px; }
+.form-control { width: 100%; padding: 9px 12px; border: 1px solid var(--border2); border-radius: var(--radius); font-size: 13px; background: var(--bg); color: var(--text); transition: border-color .15s; }
+.form-control:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(24,95,165,.12); }
+.form-control[readonly] { background: var(--bg2); cursor: default; }
+textarea.form-control { resize: vertical; min-height: 80px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-row { display: flex; gap: 10px; align-items: flex-start; }
+.check-label { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; }
+.check-label input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--blue); }
+
+/* ===== MODAL ===== */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 500;
+  display: none; align-items: center; justify-content: center; padding: 16px;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--bg); border-radius: var(--radius-lg); border: 1px solid var(--border);
+  width: 580px; max-width: 100%; max-height: 90vh; overflow-y: auto;
+  box-shadow: var(--shadow-lg);
+}
+.modal-sm { width: 400px; }
+.modal-lg { width: 700px; }
+.modal-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: var(--bg); z-index: 1; }
+.modal-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.modal-title svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+.modal-body { padding: 20px; }
+.modal-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end; background: var(--bg); position: sticky; bottom: 0; }
+
+/* ===== TAB ===== */
+.tab-nav { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 16px; overflow-x: auto; }
+.tab-btn { padding: 9px 16px; font-size: 13px; font-weight: 500; color: var(--text2); background: none; border: none; border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; transition: color .15s, border-color .15s; }
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { color: var(--blue); border-bottom-color: var(--blue); font-weight: 700; }
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+
+/* ===== FILTER BAR ===== */
+.filter-bar { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+.search-wrap { position: relative; flex: 1; min-width: 180px; }
+.search-wrap svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; fill: none; stroke: var(--text3); stroke-width: 2; }
+.search-input { width: 100%; padding: 8px 10px 8px 32px; border: 1px solid var(--border2); border-radius: var(--radius); font-size: 13px; background: var(--bg); color: var(--text); }
+.search-input:focus { outline: none; border-color: var(--blue); }
+.fc { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; border: 1px solid var(--border); background: var(--bg); color: var(--text2); cursor: pointer; transition: all .12s; }
+.fc:hover { background: var(--bg2); }
+.fc.active { background: var(--bg-blue); color: var(--blue); border-color: var(--blue); }
+
+/* ===== TODO ===== */
+.todo-item { display: flex; align-items: flex-start; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.todo-item:last-child { border-bottom: none; }
+.todo-check { width: 20px; height: 20px; border: 2px solid var(--border2); border-radius: 5px; flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; margin-top: 1px; transition: all .15s; }
+.todo-check.done { background: var(--blue); border-color: var(--blue); }
+.todo-check.done svg { display: block; }
+.todo-check svg { display: none; width: 12px; height: 12px; fill: none; stroke: white; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.todo-body { flex: 1; min-width: 0; }
+.todo-title { font-size: 13px; font-weight: 600; }
+.todo-title.done { text-decoration: line-through; color: var(--text3); }
+.todo-meta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+.todo-meta span { font-size: 11px; color: var(--text3); display: flex; align-items: center; gap: 3px; }
+.todo-meta svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; }
+.h1-tag { font-size: 10px; font-weight: 700; background: #faeeda; color: #5a3500; padding: 2px 7px; border-radius: 10px; margin-left: 6px; border: 1px solid #fac775; }
+.prio-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 6px; }
+.p-high { background: #e24b4a; }
+.p-med { background: #ef9f27; }
+.p-low { background: #63992a; }
+
+/* ===== PROGRESS ===== */
+.prog-bar { height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+.prog-fill { height: 100%; border-radius: 3px; background: var(--blue); transition: width .3s; }
+
+/* ===== TIMELINE ===== */
+.timeline { padding-left: 14px; }
+.tl-item { position: relative; padding: 0 0 16px 20px; }
+.tl-item::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 0; width: 1px; background: var(--border); }
+.tl-item:last-child::before { display: none; }
+.tl-dot { position: absolute; left: -4px; top: 7px; width: 9px; height: 9px; border-radius: 50%; background: var(--blue); border: 2px solid var(--bg); }
+.tl-date { font-size: 11px; color: var(--text3); }
+.tl-text { font-size: 13px; margin-top: 2px; }
+
+/* ===== CALENDAR ===== */
+.cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 3px; }
+.cal-head { text-align: center; font-size: 11px; font-weight: 700; color: var(--text3); padding: 6px 0; text-transform: uppercase; }
+.cal-day { min-height: 52px; border: 1px solid var(--border); border-radius: 6px; padding: 5px; cursor: pointer; transition: background .12s; }
+.cal-day:hover { background: var(--bg2); }
+.cal-day.today { border-color: var(--blue); background: var(--bg-blue); }
+.cal-day.other-month { opacity: .35; }
+.cal-day-num { font-size: 12px; font-weight: 600; text-align: center; color: var(--text2); }
+.cal-day.today .cal-day-num { color: var(--blue); }
+.cal-events { display: flex; flex-direction: column; gap: 2px; margin-top: 3px; }
+.cal-ev { font-size: 9px; font-weight: 600; padding: 1px 4px; border-radius: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-ev.pm { background: var(--bg-blue); color: var(--blue); }
+.cal-ev.cm { background: var(--bg-red); color: var(--red); }
+.cal-ev.done { background: var(--bg-green); color: var(--green); }
+.cal-ev.overdue { background: var(--bg-yellow); color: var(--yellow); }
+
+/* ===== ASSET ICON ===== */
+.asset-icon { width: 36px; height: 36px; border-radius: var(--radius); background: var(--bg-blue); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.asset-icon svg { width: 18px; height: 18px; fill: none; stroke: var(--blue); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ===== CHECKLIST IN WO ===== */
+.wo-check { display: flex; flex-direction: column; gap: 8px; }
+.wo-check-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg2); cursor: pointer; transition: background .12s; }
+.wo-check-item.checked { background: var(--bg-green); border-color: #c0dd97; }
+.wo-check-item input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--green); flex-shrink: 0; }
+.wo-check-item span { font-size: 13px; flex: 1; }
+.wo-check-item.checked span { text-decoration: line-through; color: var(--text3); }
+
+/* ===== KPI CARDS ===== */
+.kpi-ring { width: 70px; height: 70px; position: relative; flex-shrink: 0; }
+.kpi-ring svg { width: 70px; height: 70px; transform: rotate(-90deg); }
+.kpi-ring .ring-bg { fill: none; stroke: var(--bg3); stroke-width: 8; }
+.kpi-ring .ring-fill { fill: none; stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset .6s; }
+.kpi-val { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
+
+/* ===== EMPTY STATE ===== */
+.empty { text-align: center; padding: 48px 20px; color: var(--text3); }
+.empty svg { width: 48px; height: 48px; fill: none; stroke: currentColor; stroke-width: 1.2; margin: 0 auto 14px; display: block; opacity: .4; }
+.empty p { font-size: 14px; }
+
+/* ===== TOAST ===== */
+#toast-wrap { position: fixed; bottom: 24px; right: 24px; z-index: 900; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toast { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 12px 16px; font-size: 13px; display: flex; align-items: center; gap: 10px; box-shadow: var(--shadow-lg); pointer-events: all; animation: toastIn .25s ease; min-width: 240px; max-width: 340px; }
+.toast.out { animation: toastOut .25s ease forwards; }
+.toast svg { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2.2; }
+.toast.t-ok svg { stroke: var(--green); }
+.toast.t-err svg { stroke: var(--red); }
+.toast.t-info svg { stroke: var(--blue); }
+@keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes toastOut { to { opacity: 0; transform: translateY(10px); } }
+
+/* ===== PDF PROGRESS MODAL ===== */
+#pdfModal { width: 320px; text-align: center; }
+#pdfModal .pdf-icon { width: 56px; height: 56px; background: var(--bg-red); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px; }
+#pdfModal .pdf-icon svg { width: 28px; height: 28px; fill: none; stroke: var(--red); stroke-width: 2; }
+
+/* ===== QR PLACEHOLDER ===== */
+.qr-box { width: 140px; height: 140px; margin: 0 auto; border: 2px solid var(--text); padding: 6px; }
+.qr-inner { width: 100%; height: 100%; display: grid; grid-template-columns: repeat(7,1fr); gap: 1px; }
+.qr-cell { border-radius: 1px; }
+
+/* ===== GRID HELPERS ===== */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
+.grid-auto { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+@media (max-width: 768px) {
+  .grid-2, .grid-3, .form-grid { grid-template-columns: 1fr; }
+  #sidebar { display: none; }
+  #sidebar.open { display: flex; position: fixed; inset: 52px 0 0 0; z-index: 199; width: 100%; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ===== DIVIDER ===== */
+hr { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+
+/* ===== DETAIL GRID ===== */
+.detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.detail-cell { background: var(--bg2); border-radius: var(--radius); padding: 10px 12px; }
+.detail-cell .dc-label { font-size: 10px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: .05em; }
+.detail-cell .dc-val { font-size: 13px; font-weight: 600; margin-top: 3px; }
+
+/* ===== MISC ===== */
+.mono { font-family: 'Courier New', monospace; font-size: 11px; background: var(--bg2); padding: 2px 7px; border-radius: 5px; border: 1px solid var(--border); }
+.text-red { color: var(--red); }
+.text-green { color: var(--green); }
+.text-blue { color: var(--blue); }
+.text-yellow { color: var(--yellow); }
+.text-muted { color: var(--text3); }
+.fw-bold { font-weight: 700; }
+.mt-8 { margin-top: 8px; }
+.mb-8 { margin-bottom: 8px; }
+.flex { display: flex; }
+.flex-center { display: flex; align-items: center; }
+.gap-8 { gap: 8px; }
+.gap-12 { gap: 12px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); }
+
+/* ===== MOBILE TOGGLE ===== */
+#menuToggle { display: none; background: none; border: none; padding: 6px; color: var(--text); }
+@media (max-width: 768px) { #menuToggle { display: flex; } }
+
+/* ===== PRINT ===== */
+@media print {
+  #topbar, #sidebar, .ph-right, .filter-bar, .btn, .tab-nav { display: none !important; }
+  #content { padding: 0; }
+  .card { box-shadow: none; border: 1px solid #ccc; }
+}
+</style>
+</head>
+<body>
+
+<header id="topbar">
+  <button id="menuToggle" onclick="toggleSidebar()" aria-label="Menu">
+    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+  </button>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+    </div>
+    ERP Maintenance Pro
+  </div>
+  <span class="company-tag" id="companyTag">PT. Industri Nusantara</span>
+  <div class="topbar-right">
+    <div class="conn-badge" id="connBadge">
+      <div class="conn-dot"></div>
+      <span id="connLabel">Online</span>
+    </div>
+    <button class="top-btn" onclick="openModal('notifModal')" aria-label="Notifikasi">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/></svg>
+      <div class="notif-dot" id="notifCount">3</div>
+    </button>
+    <button class="top-btn" onclick="openModal('profileModal')">
+      <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span id="topUsername">Admin</span>
+    </button>
+  </div>
+</header>
+
+<div id="app">
+<!-- SIDEBAR -->
+<nav id="sidebar" aria-label="Menu navigasi">
+  <div class="nav-section">
+    <div class="nav-section-label">Utama</div>
+    <div class="nav-item active" onclick="nav('dashboard',this)" data-page="dashboard">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" onclick="nav('todo',this)" data-page="todo">
+      <svg viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+      Todo Harian
+      <span class="nav-badge warn" id="todoBadge">0</span>
+    </div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-label">Pendataan Aset</div>
+    <div class="nav-item" onclick="nav('assets',this)" data-page="assets">
+      <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+      Data Aset
+    </div>
+    <div class="nav-item" onclick="nav('categories',this)" data-page="categories">
+      <svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
+      Kategori
+    </div>
+    <div class="nav-item" onclick="nav('locations',this)" data-page="locations">
+      <svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      Lokasi
+    </div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-label">Maintenance</div>
+    <div class="nav-item" onclick="nav('preventive',this)" data-page="preventive">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93A10 10 0 0112 2M4.93 4.93A10 10 0 002 12M4.93 19.07A10 10 0 0012 22M19.07 19.07A10 10 0 0022 12"/></svg>
+      Preventive (PM)
+      <span class="nav-badge" id="pmBadge">0</span>
+    </div>
+    <div class="nav-item" onclick="nav('corrective',this)" data-page="corrective">
+      <svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      Corrective (CM)
+    </div>
+    <div class="nav-item" onclick="nav('schedule',this)" data-page="schedule">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Jadwal
+    </div>
+    <div class="nav-item" onclick="nav('history',this)" data-page="history">
+      <svg viewBox="0 0 24 24"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1015 4.5L3 8.5"/></svg>
+      Riwayat
+    </div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-label">Analitik</div>
+    <div class="nav-item" onclick="nav('reports',this)" data-page="reports">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10,9 9,9 8,9"/></svg>
+      Laporan & PDF
+    </div>
+    <div class="nav-item" onclick="nav('monitoring',this)" data-page="monitoring">
+      <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Monitoring KPI
+    </div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-label">Sistem</div>
+    <div class="nav-item" onclick="nav('settings',this)" data-page="settings">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      Pengaturan
+    </div>
+  </div>
+  <div style="margin-top:auto;padding:14px 0 0;border-top:1px solid var(--border);margin-top:20px">
+    <div style="font-size:11px;color:var(--text3);text-align:center;padding:4px 0">
+      ERP Maintenance Pro v2.0<br>
+      <span id="syncStatus">✓ Data tersimpan lokal</span>
+    </div>
+  </div>
+</nav>
+
+<!-- CONTENT -->
+<main id="content">
+
+<!-- ==================== DASHBOARD ==================== -->
+<section class="page active" id="page-dashboard">
+  <div class="ph">
+    <div class="ph-left">
+      <h1>Dashboard</h1>
+      <p id="dashDate"></p>
+    </div>
+    <div class="ph-right">
+      <button class="btn btn-sm" onclick="refreshDashboard()">
+        <svg viewBox="0 0 24 24"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+        Refresh
+      </button>
+      <button class="btn btn-sm btn-primary" onclick="exportPDF('dashboard')">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export PDF
+      </button>
+    </div>
+  </div>
+
+  <div class="alert alert-warn" id="dashAlert">
+    <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/></svg>
+    <div>
+      <strong>⚠ Peringatan H-1:</strong> Ada <strong id="h1Count">0</strong> pekerjaan yang harus dilakukan <strong>besok</strong>.
+      Segera siapkan teknisi, tools, dan material. <a href="#" onclick="nav('todo');return false">Lihat Todo Harian →</a>
+    </div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card s-blue">
+      <div class="stat-label">Total Aset</div>
+      <div class="stat-value" id="d-total">0</div>
+      <div class="stat-sub">Terdaftar dalam sistem</div>
+    </div>
+    <div class="stat-card s-green">
+      <div class="stat-label">Aset Aktif</div>
+      <div class="stat-value" id="d-aktif">0</div>
+      <div class="stat-sub">Beroperasi normal</div>
+    </div>
+    <div class="stat-card s-yellow">
+      <div class="stat-label">PM Bulan Ini</div>
+      <div class="stat-value" id="d-pm">0</div>
+      <div class="stat-sub">Work Order preventive</div>
+    </div>
+    <div class="stat-card s-red">
+      <div class="stat-label">CM Aktif</div>
+      <div class="stat-value" id="d-cm">0</div>
+      <div class="stat-sub">Sedang ditangani</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Todo Hari Ini</div>
+      <div class="stat-value" id="d-todo">0</div>
+      <div class="stat-sub" id="d-todosub">Belum ada data</div>
+    </div>
+    <div class="stat-card s-blue">
+      <div class="stat-label">PM Compliance</div>
+      <div class="stat-value" id="d-compl">0%</div>
+      <div class="stat-sub">Tingkat ketepatan jadwal</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Jatuh Tempo Terdekat
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Aset</th><th>Tipe</th><th>Tanggal</th><th>Status</th></tr></thead>
+          <tbody id="dueTbl"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          Aset per Kategori
+        </div>
+      </div>
+      <div class="card-body" id="catBars"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Aktivitas Terbaru
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="timeline" id="actTimeline"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== TODO ==================== -->
+<section class="page" id="page-todo">
+  <div class="ph">
+    <div class="ph-left">
+      <h1>Todo Harian</h1>
+      <p>Daftar pekerjaan dengan peringatan otomatis H-1</p>
+    </div>
+    <div class="ph-right">
+      <button class="btn btn-primary" onclick="openModal('addTodoModal')">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Tambah Todo
+      </button>
+      <button class="btn btn-sm" onclick="exportPDF('todo')">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export PDF
+      </button>
+    </div>
+  </div>
+  <div class="alert alert-warn" id="h1Alert" style="display:none">
+    <svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+    <div id="h1AlertMsg"></div>
+  </div>
+  <div class="filter-bar">
+    <select class="form-control" style="width:auto" id="todoFilterDate" onchange="renderTodos()">
+      <option value="all">Semua Tanggal</option>
+      <option value="today">Hari Ini</option>
+      <option value="tomorrow">Besok (H-1)</option>
+    </select>
+    <select class="form-control" style="width:auto" id="todoFilterPrio" onchange="renderTodos()">
+      <option value="all">Semua Prioritas</option>
+      <option value="high">Tinggi</option>
+      <option value="med">Sedang</option>
+      <option value="low">Rendah</option>
+    </select>
+    <select class="form-control" style="width:auto" id="todoFilterStatus" onchange="renderTodos()">
+      <option value="pending">Pending</option>
+      <option value="all">Semua Status</option>
+      <option value="done">Selesai</option>
+    </select>
+    <select class="form-control" style="width:auto" id="todoFilterTech" onchange="renderTodos()">
+      <option value="all">Semua Teknisi</option>
+    </select>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Daftar Pekerjaan</div>
+      <span class="badge b-blue" id="todoCount">0 item</span>
+    </div>
+    <div class="card-body" id="todoList"></div>
+  </div>
+</section>
+
+<!-- ==================== ASSETS ==================== -->
+<section class="page" id="page-assets">
+  <div class="ph">
+    <div class="ph-left">
+      <h1>Data Aset</h1>
+      <p>Kelola seluruh aset perusahaan secara terpusat</p>
+    </div>
+    <div class="ph-right">
+      <button class="btn btn-primary" onclick="openAddAsset()">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Tambah Aset
+      </button>
+      <button class="btn btn-sm" onclick="exportPDF('assets')">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export PDF
+      </button>
+    </div>
+  </div>
+  <div class="filter-bar">
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" class="search-input" placeholder="Cari nama, kode, lokasi, merk..." id="assetSearch" oninput="renderAssets()">
+    </div>
+    <select class="form-control" style="width:auto" id="assetFilterCat" onchange="renderAssets()">
+      <option value="all">Semua Kategori</option>
+    </select>
+    <select class="form-control" style="width:auto" id="assetFilterStatus" onchange="renderAssets()">
+      <option value="all">Semua Status</option>
+      <option value="Aktif">Aktif</option>
+      <option value="Perbaikan">Dalam Perbaikan</option>
+      <option value="Monitor">Monitoring</option>
+      <option value="Tidak Aktif">Tidak Aktif</option>
+    </select>
+  </div>
+  <div class="card">
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Kode</th><th>Nama Aset</th><th>Kategori</th><th>Lokasi</th><th>Kondisi</th><th>Last PM</th><th>Next PM</th><th>Aksi</th></tr></thead>
+        <tbody id="assetTbl"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== CATEGORIES ==================== -->
+<section class="page" id="page-categories">
+  <div class="ph">
+    <div class="ph-left"><h1>Kategori Aset</h1><p>Kelola pengelompokan aset perusahaan</p></div>
+    <div class="ph-right">
+      <button class="btn btn-primary" onclick="openAddCat()">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Tambah Kategori
+      </button>
+    </div>
+  </div>
+  <div class="grid-auto" id="catGrid"></div>
+</section>
+
+<!-- ==================== LOCATIONS ==================== -->
+<section class="page" id="page-locations">
+  <div class="ph">
+    <div class="ph-left"><h1>Lokasi Aset</h1><p>Kelola area dan penempatan aset</p></div>
+    <div class="ph-right">
+      <button class="btn btn-primary" onclick="openAddLoc()">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Tambah Lokasi
+      </button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Kode</th><th>Nama Lokasi</th><th>Gedung</th><th>Lantai</th><th>Jumlah Aset</th><th>PIC</th><th>Aksi</th></tr></thead>
+        <tbody id="locTbl"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== PREVENTIVE ==================== -->
+<section class="page" id="page-preventive">
+  <div class="ph">
+    <div class="ph-left"><h1>Preventive Maintenance (PM)</h1><p>Perawatan terjadwal untuk mencegah kerusakan</p></div>
+    <div class="ph-right">
+      <button class="btn btn-primary" onclick="openAddPM()">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Buat WO PM
+      </button>
+      <button class="btn btn-sm" onclick="exportPDF('preventive')">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export PDF
+      </button>
+    </div>
+  </div>
+  <div class="stats-grid" id="pmStats"></div>
+  <div class="filter-bar">
+    <div class="fc active" onclick="filterWO('pm','all',this)">Semua</div>
+    <div class="fc" onclick="filterWO('pm','Pending',this)">Pending</div>
+    <div class="fc" onclick="filterWO('pm','Proses',this)">Proses</div>
+    <div class="fc" onclick="filterWO('pm','Selesai',this)">Selesai</div>
+    <div class="fc" onclick="filterWO('pm','Overdue',this)">Overdue</div>
+  </div>
+  <div class="card">
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>WO#</th><th>Aset</th><th>Pekerjaan</th><th>Teknisi</th><th>Tgl Jadwal</th><th>Prioritas</th><th>Status</th><th>Aksi</th></tr></thead>
+        <tbody id="pmTbl"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== CORRECTIVE ==================== -->
+<section class="page" id="page-corrective">
+  <div class="ph">
+    <div class="ph-left"><h1>Corrective Maintenance (CM)</h1><p>Perbaikan aset yang mengalami kerusakan</p></div>
+    <div class="ph-right">
+      <button class="btn btn-primary" onclick="openAddCM()">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Laporkan Kerusakan
+      </button>
+      <button class="btn btn-sm" onclick="exportPDF('corrective')">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export PDF
+      </button>
+    </div>
+  </div>
+  <div class="stats-grid" id="cmStats"></div>
+  <div class="filter-bar">
+    <div class="fc active" onclick="filterWO('cm','all',this)">Semua</div>
+    <div class="fc" onclick="filterWO('cm','Baru',this)">Baru</div>
+    <div class="fc" onclick="filterWO('cm','Proses',this)">Proses</div>
+    <div class="fc" onclick="filterWO('cm','Tunggu Part',this)">Tunggu Part</div>
+    <div class="fc" onclick="filterWO('cm','Selesai',this)">Selesai</div>
+  </div>
+  <div class="card">
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>WO#</th><th>Aset</th><th>Kerusakan</th><th>Prioritas</th><th>Teknisi</th><th>Dilaporkan</th><th>Status</th><th>Aksi</th></tr></thead>
+        <tbody id="cmTbl"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SCHEDULE ==================== -->
+<section class="page" id="page-schedule">
+  <div class="ph">
+    <div class="ph-left"><h1>Jadwal Maintenance</h1><p>Kalender perencanaan PM dan CM bulanan</p></div>
+    <div class="ph-right">
+      <button class="btn btn-sm" onclick="prevMonth()">◀ Sebelumnya</button>
+      <span style="font-weight:700;font-size:15px;padding:0 8px" id="calTitle"></span>
+      <button class="btn btn-sm" onclick="nextMonth()">Berikutnya ▶</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-body">
+      <div class="cal-grid" id="calHead"></div>
+      <hr>
+      <div class="cal-grid" id="calDays"></div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:12px">
+        <span style="display:flex;align-items:center;gap:5px"><span style="width:12px;height:12px;border-radius:3px;background:#e6f1fb;border:1px solid #185FA5;display:inline-block"></span>PM Terjadwal</span>
+        <span style="display:flex;align-items:center;gap:5px"><span style="width:12px;height:12px;border-radius:3px;background:#fcebeb;border:1px solid #e24b4a;display:inline-block"></span>CM / Breakdown</span>
+        <span style="display:flex;align-items:center;gap:5px"><span style="width:12px;height:12px;border-radius:3px;background:#faeeda;border:1px solid #ef9f27;display:inline-block"></span>Overdue</span>
+        <span style="display:flex;align-items:center;gap:5px"><span style="width:12px;height:12px;border-radius:3px;background:#eaf3de;border:1px solid #3B6D11;display:inline-block"></span>Selesai</span>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title">Event pada bulan ini</div></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Tanggal</th><th>WO#</th><th>Tipe</th><th>Aset</th><th>Teknisi</th><th>Status</th></tr></thead>
+        <tbody id="schedTbl"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== HISTORY ==================== -->
+<section class="page" id="page-history">
+  <div class="ph">
+    <div class="ph-left"><h1>Riwayat Maintenance</h1><p>Rekam jejak semua pekerjaan maintenance</p></div>
+    <div class="ph-right">
+      <button class="btn btn-sm" onclick="exportPDF('history')">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export PDF
+      </button>
+    </div>
+  </div>
+  <div class="filter-bar">
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" class="search-input" placeholder="Cari aset, WO, teknisi..." id="histSearch" oninput="renderHistory()">
+    </div>
+    <select class="form-control" style="width:auto" id="histType" onchange="renderHistory()">
+      <option value="all">Semua Tipe</option>
+      <option value="PM">PM</option>
+      <option value="CM">CM</option>
+    </select>
+  </div>
+  <div class="card">
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>WO#</th><th>Tipe</th><th>Aset</th><th>Pekerjaan</th><th>Teknisi</th><th>Durasi</th><th>Selesai</th><th>Biaya (Rp)</th></tr></thead>
+        <tbody id="histTbl"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== REPORTS ==================== -->
+<section class="page" id="page-reports">
+  <div class="ph">
+    <div class="ph-left"><h1>Laporan & Export PDF</h1><p>Generate laporan siap cetak dalam format PDF</p></div>
+  </div>
+  <div class="grid-auto">
+    <div class="card" style="margin-bottom:0">
+      <div class="card-body">
+        <div class="flex-center gap-12" style="margin-bottom:14px">
+          <div class="asset-icon"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg></div>
+          <div><div style="font-weight:700">Laporan Data Aset</div><div class="text-muted" style="font-size:12px">Seluruh aset terdaftar</div></div>
+        </div>
+        <button class="btn btn-primary" style="width:100%" onclick="exportPDF('assets')">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export PDF Aset
+        </button>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-body">
+        <div class="flex-center gap-12" style="margin-bottom:14px">
+          <div class="asset-icon" style="background:var(--bg-green)"><svg viewBox="0 0 24 24" style="stroke:var(--green)"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93A10 10 0 0112 2"/></svg></div>
+          <div><div style="font-weight:700">Laporan PM</div><div class="text-muted" style="font-size:12px">Work order preventive</div></div>
+        </div>
+        <button class="btn btn-success" style="width:100%" onclick="exportPDF('preventive')">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export PDF PM
+        </button>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-body">
+        <div class="flex-center gap-12" style="margin-bottom:14px">
+          <div class="asset-icon" style="background:var(--bg-red)"><svg viewBox="0 0 24 24" style="stroke:var(--red)"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg></div>
+          <div><div style="font-weight:700">Laporan CM</div><div class="text-muted" style="font-size:12px">Work order corrective</div></div>
+        </div>
+        <button class="btn btn-danger" style="width:100%" onclick="exportPDF('corrective')">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export PDF CM
+        </button>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-body">
+        <div class="flex-center gap-12" style="margin-bottom:14px">
+          <div class="asset-icon" style="background:var(--bg-yellow)"><svg viewBox="0 0 24 24" style="stroke:var(--yellow)"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></div>
+          <div><div style="font-weight:700">Laporan Todo</div><div class="text-muted" style="font-size:12px">Daftar pekerjaan harian</div></div>
+        </div>
+        <button class="btn" style="width:100%;background:var(--yellow);color:white;border-color:var(--yellow)" onclick="exportPDF('todo')">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export PDF Todo
+        </button>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-body">
+        <div class="flex-center gap-12" style="margin-bottom:14px">
+          <div class="asset-icon" style="background:#eeedfe"><svg viewBox="0 0 24 24" style="stroke:#534AB7"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1015 4.5L3 8.5"/></svg></div>
+          <div><div style="font-weight:700">Riwayat Lengkap</div><div class="text-muted" style="font-size:12px">Semua rekam jejak</div></div>
+        </div>
+        <button class="btn" style="width:100%;background:#534AB7;color:white;border-color:#534AB7" onclick="exportPDF('history')">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export PDF Riwayat
+        </button>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-body">
+        <div class="flex-center gap-12" style="margin-bottom:14px">
+          <div class="asset-icon" style="background:var(--bg-teal)"><svg viewBox="0 0 24 24" style="stroke:var(--teal)"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+          <div><div style="font-weight:700">Laporan Komprehensif</div><div class="text-muted" style="font-size:12px">Semua data sekaligus</div></div>
+        </div>
+        <button class="btn" style="width:100%;background:var(--teal);color:white;border-color:var(--teal)" onclick="exportPDF('all')">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export Semua
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== MONITORING ==================== -->
+<section class="page" id="page-monitoring">
+  <div class="ph">
+    <div class="ph-left"><h1>Monitoring KPI</h1><p>Pantau kinerja maintenance dan kondisi aset secara real-time</p></div>
+    <div class="ph-right">
+      <button class="btn btn-sm" onclick="exportPDF('monitoring')">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export PDF
+      </button>
+    </div>
+  </div>
+  <div class="stats-grid">
+    <div class="stat-card s-green"><div class="stat-label">OEE</div><div class="stat-value" id="kpi-oee">87%</div><div class="stat-sub">Target: ≥85% ✓</div></div>
+    <div class="stat-card s-blue"><div class="stat-label">MTBF</div><div class="stat-value" id="kpi-mtbf">312 Jam</div><div class="stat-sub">Mean Time Between Failure</div></div>
+    <div class="stat-card s-yellow"><div class="stat-label">MTTR</div><div class="stat-value" id="kpi-mttr">4.2 Jam</div><div class="stat-sub">Mean Time To Repair</div></div>
+    <div class="stat-card s-blue"><div class="stat-label">PM Compliance</div><div class="stat-value" id="kpi-compl">0%</div><div class="stat-sub">Ketepatan jadwal PM</div></div>
+    <div class="stat-card s-green"><div class="stat-label">Availability</div><div class="stat-value" id="kpi-avail">94.2%</div><div class="stat-sub">Rata-rata uptime aset</div></div>
+    <div class="stat-card s-red"><div class="stat-label">Breakdown</div><div class="stat-value" id="kpi-break">0</div><div class="stat-sub">CM aktif saat ini</div></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title">Status Aset Kritis</div></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Aset</th><th>Kondisi</th><th>Uptime</th><th>Last PM</th><th>Next PM</th><th>Risk Level</th><th>Aksi</th></tr></thead>
+        <tbody id="criticalTbl"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card" style="margin-bottom:0">
+      <div class="card-header"><div class="card-title">Distribusi Status PM</div></div>
+      <div class="card-body" id="pmDistrib"></div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-header"><div class="card-title">Distribusi Status CM</div></div>
+      <div class="card-body" id="cmDistrib"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SETTINGS ==================== -->
+<section class="page" id="page-settings">
+  <div class="ph">
+    <div class="ph-left"><h1>Pengaturan</h1><p>Konfigurasi sistem sesuai kebutuhan perusahaan</p></div>
+  </div>
+  <div class="tab-nav">
+    <button class="tab-btn active" onclick="stab('perusahaan',this)">Perusahaan</button>
+    <button class="tab-btn" onclick="stab('notif',this)">Notifikasi</button>
+    <button class="tab-btn" onclick="stab('users',this)">Pengguna</button>
+    <button class="tab-btn" onclick="stab('offline',this)">Offline & Sync</button>
+    <button class="tab-btn" onclick="stab('data',this)">Kelola Data</button>
+  </div>
+  <div class="tab-pane active" id="stab-perusahaan">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Profil Perusahaan</div></div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Nama Perusahaan <span>*</span></label><input class="form-control" id="cfg-company" value="PT. Industri Nusantara"></div>
+          <div class="form-group"><label class="form-label">Kode Perusahaan</label><input class="form-control" id="cfg-code" value="PIN"></div>
+          <div class="form-group"><label class="form-label">Industri</label><input class="form-control" id="cfg-industry" value="Manufaktur"></div>
+          <div class="form-group"><label class="form-label">Telepon</label><input class="form-control" id="cfg-phone" value="+62 21 555 0100"></div>
+        </div>
+        <div class="form-group"><label class="form-label">Alamat</label><textarea class="form-control" id="cfg-addr" rows="2">Jl. Industri Raya No. 1, Kawasan Industri, Jakarta Utara 14350</textarea></div>
+        <div class="form-group"><label class="form-label">Header Laporan PDF</label><textarea class="form-control" id="cfg-pdfhead" rows="2">PT. Industri Nusantara — Divisi Maintenance | Dokumen Resmi</textarea></div>
+        <button class="btn btn-primary" onclick="saveSettings()">
+          <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17,21 17,13 7,13 7,21"/><polyline points="7,3 7,8 15,8"/></svg>
+          Simpan Pengaturan
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="tab-pane" id="stab-notif">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Pengaturan Peringatan H-1</div></div>
+      <div class="card-body">
+        <div class="form-group">
+          <label class="form-label">Notifikasi H-N sebelum jadwal</label>
+          <select class="form-control" style="max-width:250px" id="cfg-h1">
+            <option value="1">H-1 (24 jam sebelum)</option>
+            <option value="2">H-2 (48 jam sebelum)</option>
+            <option value="3">H-3 (72 jam sebelum)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Aktifkan Peringatan Untuk</label>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
+            <label class="check-label"><input type="checkbox" checked id="cfg-notif-pm"> Preventive Maintenance terjadwal</label>
+            <label class="check-label"><input type="checkbox" checked id="cfg-notif-cm"> Corrective Maintenance belum selesai</label>
+            <label class="check-label"><input type="checkbox" checked id="cfg-notif-todo"> Todo Harian</label>
+            <label class="check-label"><input type="checkbox" checked id="cfg-notif-overdue"> Peringatan Overdue</label>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="saveSettings()">Simpan Pengaturan Notifikasi</button>
+      </div>
+    </div>
+  </div>
+  <div class="tab-pane" id="stab-users">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Manajemen Pengguna & Teknisi</div>
+        <button class="btn btn-sm btn-primary" onclick="openModal('addUserModal')">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Tambah Pengguna
+        </button>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Nama</th><th>Role</th><th>Departemen</th><th>Telepon</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody id="userTbl"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="tab-pane" id="stab-offline">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Mode Offline & Sinkronisasi Data</div></div>
+      <div class="card-body">
+        <div class="alert alert-info">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <div>Aplikasi ini menggunakan <strong>localStorage</strong> sebagai penyimpanan lokal. Data tersimpan di browser Anda dan tetap tersedia tanpa koneksi internet. Untuk backup, gunakan fitur Export Data di bawah.</div>
+        </div>
+        <div class="detail-grid" style="margin-bottom:16px">
+          <div class="detail-cell"><div class="dc-label">Status Koneksi</div><div class="dc-val" id="offlineConnStatus">Online ✓</div></div>
+          <div class="detail-cell"><div class="dc-label">Ukuran Data Tersimpan</div><div class="dc-val" id="storageSize">Menghitung...</div></div>
+          <div class="detail-cell"><div class="dc-label">Terakhir Disimpan</div><div class="dc-val" id="lastSaved">—</div></div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="syncData()">
+            <svg viewBox="0 0 24 24"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+            Sinkronisasi & Simpan
+          </button>
+          <button class="btn" onclick="exportData()">
+            <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export Data (JSON)
+          </button>
+          <button class="btn" onclick="importData()">
+            <svg viewBox="0 0 24 24"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0018 9h-1.26A8 8 0 103 16.3"/></svg>
+            Import Data (JSON)
+          </button>
+        </div>
+        <input type="file" id="importFileInput" accept=".json" style="display:none" onchange="handleImport(event)">
+      </div>
+    </div>
+  </div>
+  <div class="tab-pane" id="stab-data">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Kelola Database</div></div>
+      <div class="card-body">
+        <p style="font-size:13px;color:var(--text2);margin-bottom:16px">Reset data ke kondisi awal atau hapus semua data. Pastikan backup sebelum melakukan operasi ini.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn" onclick="resetToSample()">
+            <svg viewBox="0 0 24 24"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1015 4.5L3 8.5"/></svg>
+            Reset ke Data Contoh
+          </button>
+          <button class="btn btn-danger" onclick="clearAllData()">
+            <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+            Hapus Semua Data
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+</div><!-- end app -->
+
+<!-- ==================== MODALS ==================== -->
+
+<!-- ADD/EDIT ASSET -->
+<div class="modal-overlay" id="addAssetModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg><span id="assetModalTitle">Tambah Aset Baru</span></div>
+      <button class="btn btn-sm" onclick="closeModal('addAssetModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="assetId">
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Kode Aset <span>*</span></label><input class="form-control" id="a-kode" placeholder="Contoh: A001"></div>
+        <div class="form-group"><label class="form-label">Nama Aset <span>*</span></label><input class="form-control" id="a-nama" placeholder="Nama lengkap aset"></div>
+        <div class="form-group"><label class="form-label">Kategori <span>*</span></label><select class="form-control" id="a-kat"></select></div>
+        <div class="form-group"><label class="form-label">Lokasi <span>*</span></label><select class="form-control" id="a-lok"></select></div>
+        <div class="form-group"><label class="form-label">Merk / Model</label><input class="form-control" id="a-merk" placeholder="Contoh: Atlas Copco GA37"></div>
+        <div class="form-group"><label class="form-label">No. Seri</label><input class="form-control" id="a-seri" placeholder="Serial number"></div>
+        <div class="form-group"><label class="form-label">Tahun Perolehan</label><input class="form-control" type="number" id="a-tahun" placeholder="2020" min="1990" max="2030"></div>
+        <div class="form-group"><label class="form-label">Nilai Aset (Rp)</label><input class="form-control" type="number" id="a-nilai" placeholder="150000000"></div>
+        <div class="form-group"><label class="form-label">PIC / Teknisi</label><select class="form-control" id="a-pic"></select></div>
+        <div class="form-group"><label class="form-label">Kondisi Saat Ini</label>
+          <select class="form-control" id="a-kondisi">
+            <option>Aktif</option><option>Perbaikan</option><option>Monitor</option><option>Tidak Aktif</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Frekuensi PM</label>
+          <select class="form-control" id="a-frekpm">
+            <option>Mingguan</option><option>2 Mingguan</option><option>Bulanan</option>
+            <option>3 Bulanan</option><option>6 Bulanan</option><option>Tahunan</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Tanggal Perolehan</label><input class="form-control" type="date" id="a-tglbeli"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Catatan</label><textarea class="form-control" id="a-catatan" placeholder="Informasi tambahan tentang aset..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('addAssetModal')">Batal</button>
+      <button class="btn btn-primary" onclick="saveAsset()">
+        <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17,21 17,13 7,13 7,21"/></svg>
+        Simpan Aset
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ASSET DETAIL -->
+<div class="modal-overlay" id="assetDetailModal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <div class="modal-title"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg><span id="detailAssetName">Detail Aset</span></div>
+      <button class="btn btn-sm" onclick="closeModal('assetDetailModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="tab-nav">
+        <button class="tab-btn active" onclick="dtab('info',this)">Informasi</button>
+        <button class="tab-btn" onclick="dtab('wos',this)">Riwayat PM/CM</button>
+      </div>
+      <div class="tab-pane active" id="dtab-info">
+        <div class="detail-grid" id="detailGrid"></div>
+      </div>
+      <div class="tab-pane" id="dtab-wos">
+        <div class="timeline" id="assetHistTimeline"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('assetDetailModal')">Tutup</button>
+      <button class="btn btn-sm" onclick="printAssetQR()">
+        <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12"/><path d="M9 1H5a4 4 0 00-4 4v4M23 9V5a4 4 0 00-4-4h-4M15 23h4a4 4 0 004-4v-4M1 15v4a4 4 0 004 4h4"/></svg>
+        QR Code
+      </button>
+      <button class="btn btn-primary" onclick="closeModal('assetDetailModal');openAddPMFromAsset()">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/></svg>
+        Buat WO PM
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD PM -->
+<div class="modal-overlay" id="addPMModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93A10 10 0 0112 2"/></svg><span id="pmModalTitle">Buat Work Order PM</span></div>
+      <button class="btn btn-sm" onclick="closeModal('addPMModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="pmId">
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Aset <span>*</span></label><select class="form-control" id="pm-aset"></select></div>
+        <div class="form-group"><label class="form-label">Tipe PM</label>
+          <select class="form-control" id="pm-tipe">
+            <option>Inspeksi Rutin</option><option>Ganti Oli/Fluida</option><option>Ganti Filter</option>
+            <option>Kalibrasi</option><option>Pelumasan</option><option>Cleaning</option><option>Service Lengkap</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Teknisi <span>*</span></label><select class="form-control" id="pm-tech"></select></div>
+        <div class="form-group"><label class="form-label">Tgl Jadwal <span>*</span></label><input class="form-control" type="date" id="pm-tgl"></div>
+        <div class="form-group"><label class="form-label">Estimasi Durasi (jam)</label><input class="form-control" type="number" id="pm-durasi" value="2" min="0.5" step="0.5"></div>
+        <div class="form-group"><label class="form-label">Prioritas</label>
+          <select class="form-control" id="pm-prio">
+            <option>Normal</option><option>Tinggi</option><option>Kritis</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Deskripsi Pekerjaan <span>*</span></label><textarea class="form-control" id="pm-desc" placeholder="Jelaskan secara detail pekerjaan yang akan dilakukan..." rows="3"></textarea></div>
+      <div class="form-group">
+        <label class="form-label">Checklist Pekerjaan</label>
+        <div id="pmChecklist" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px"></div>
+        <button class="btn btn-sm" onclick="addCheckItem('pmChecklist')">
+          <svg viewBox="0 0 24 24" style="width:13px;height:13px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Tambah Item Checklist
+        </button>
+      </div>
+      <div class="form-group"><label class="form-label">Material / Spare Part</label><textarea class="form-control" id="pm-material" placeholder="Contoh: Filter oli 1 pcs, Oli SAE 46 5L, Gasket..." rows="2"></textarea></div>
+      <div class="form-group"><label class="form-label">Status</label>
+        <select class="form-control" id="pm-status">
+          <option>Pending</option><option>Proses</option><option>Selesai</option><option>Overdue</option>
+        </select>
+      </div>
+      <div class="form-group" id="pm-biaya-wrap" style="display:none"><label class="form-label">Biaya Realisasi (Rp)</label><input class="form-control" type="number" id="pm-biaya" placeholder="0"></div>
+      <div class="form-group" id="pm-durasi-real-wrap" style="display:none"><label class="form-label">Durasi Realisasi (jam)</label><input class="form-control" type="number" id="pm-durasi-real" step="0.5" placeholder="0"></div>
+      <div class="form-group" id="pm-hasil-wrap" style="display:none"><label class="form-label">Hasil / Temuan</label><textarea class="form-control" id="pm-hasil" rows="2" placeholder="Catatan hasil pemeriksaan..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('addPMModal')">Batal</button>
+      <button class="btn btn-primary" onclick="savePM()">
+        <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/></svg>
+        Simpan WO PM
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD CM -->
+<div class="modal-overlay" id="addCMModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title"><svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg><span id="cmModalTitle">Laporkan Kerusakan (CM)</span></div>
+      <button class="btn btn-sm" onclick="closeModal('addCMModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="cmId">
+      <div class="alert alert-warn">
+        <svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+        <div>Laporkan kerusakan sedetail mungkin agar teknisi dapat menangani dengan tepat dan cepat.</div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Aset yang Rusak <span>*</span></label><select class="form-control" id="cm-aset"></select></div>
+        <div class="form-group"><label class="form-label">Prioritas <span>*</span></label>
+          <select class="form-control" id="cm-prio">
+            <option>Rendah</option><option>Sedang</option><option>Tinggi</option><option>Kritis</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Dilaporkan Oleh</label><input class="form-control" id="cm-reporter" placeholder="Nama pelapor"></div>
+        <div class="form-group"><label class="form-label">Waktu Kejadian</label><input class="form-control" type="datetime-local" id="cm-waktu"></div>
+        <div class="form-group"><label class="form-label">Teknisi Ditugaskan</label><select class="form-control" id="cm-tech"></select></div>
+        <div class="form-group"><label class="form-label">Estimasi Selesai</label><input class="form-control" type="date" id="cm-eta"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Deskripsi Kerusakan <span>*</span></label><textarea class="form-control" id="cm-desc" placeholder="Jelaskan gejala kerusakan, kondisi visual, suara abnormal, dll..." rows="3"></textarea></div>
+      <div class="form-group"><label class="form-label">Tindakan Darurat yang Sudah Dilakukan</label><textarea class="form-control" id="cm-action" placeholder="Contoh: Aset dimatikan, area diamankan, produksi dialihkan ke mesin lain..." rows="2"></textarea></div>
+      <div class="form-group"><label class="form-label">Status</label>
+        <select class="form-control" id="cm-status">
+          <option>Baru</option><option>Proses</option><option>Tunggu Part</option><option>Selesai</option>
+        </select>
+      </div>
+      <div class="form-group" id="cm-biaya-wrap"><label class="form-label">Biaya Perbaikan (Rp)</label><input class="form-control" type="number" id="cm-biaya" placeholder="0"></div>
+      <div class="form-group" id="cm-durasi-wrap"><label class="form-label">Durasi Perbaikan (jam)</label><input class="form-control" type="number" id="cm-durasi" step="0.5" placeholder="0"></div>
+      <div class="form-group"><label class="form-label">Catatan Teknisi</label><textarea class="form-control" id="cm-catatan" rows="2" placeholder="Update progress perbaikan, temuan, solusi..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('addCMModal')">Batal</button>
+      <button class="btn btn-danger" onclick="saveCM()">
+        <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.18 19.79 19.79 0 01.07 0.5 2 2 0 012.08 0h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.91 7.09a16 16 0 006 6l.42-.42a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+        Kirim Laporan CM
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD TODO -->
+<div class="modal-overlay" id="addTodoModal">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <div class="modal-title"><svg viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/></svg><span id="todoModalTitle">Tambah Todo Harian</span></div>
+      <button class="btn btn-sm" onclick="closeModal('addTodoModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="todoId">
+      <div class="form-group"><label class="form-label">Judul Pekerjaan <span>*</span></label><input class="form-control" id="t-judul" placeholder="Apa yang perlu dikerjakan?"></div>
+      <div class="form-group"><label class="form-label">Terkait Work Order</label>
+        <select class="form-control" id="t-wo">
+          <option value="">— Tidak terkait WO —</option>
+        </select>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Tanggal <span>*</span></label><input class="form-control" type="date" id="t-tgl"></div>
+        <div class="form-group"><label class="form-label">Prioritas</label>
+          <select class="form-control" id="t-prio">
+            <option value="low">Rendah</option><option value="med">Sedang</option><option value="high">Tinggi</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Teknisi</label><select class="form-control" id="t-tech"></select></div>
+        <div class="form-group"><label class="form-label">Estimasi (jam)</label><input class="form-control" type="number" id="t-jam" value="1" min="0.5" step="0.5"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Catatan</label><textarea class="form-control" id="t-catatan" rows="2" placeholder="Detail tambahan..."></textarea></div>
+      <div class="form-group"><label class="check-label"><input type="checkbox" id="t-h1" checked> Aktifkan peringatan H-1 (notifikasi sehari sebelum)</label></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('addTodoModal')">Batal</button>
+      <button class="btn btn-primary" onclick="saveTodo()">Simpan Todo</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD CATEGORY -->
+<div class="modal-overlay" id="addCatModal">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <div class="modal-title"><svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>Tambah / Edit Kategori</div>
+      <button class="btn btn-sm" onclick="closeModal('addCatModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="catId">
+      <div class="form-group"><label class="form-label">Nama Kategori <span>*</span></label><input class="form-control" id="cat-nama" placeholder="Contoh: Mesin Produksi"></div>
+      <div class="form-group"><label class="form-label">Kode Kategori</label><input class="form-control" id="cat-kode" placeholder="Contoh: PROD"></div>
+      <div class="form-group"><label class="form-label">Deskripsi</label><textarea class="form-control" id="cat-desc" rows="2" placeholder="Keterangan tentang kategori ini..."></textarea></div>
+      <div class="form-group">
+        <label class="form-label">Warna Identifikasi</label>
+        <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">
+          <div class="color-pick" data-color="#185FA5" onclick="pickColor(this)" style="width:28px;height:28px;border-radius:50%;background:#185FA5;cursor:pointer;border:2px solid transparent"></div>
+          <div class="color-pick" data-color="#3B6D11" onclick="pickColor(this)" style="width:28px;height:28px;border-radius:50%;background:#3B6D11;cursor:pointer"></div>
+          <div class="color-pick" data-color="#A32D2D" onclick="pickColor(this)" style="width:28px;height:28px;border-radius:50%;background:#A32D2D;cursor:pointer"></div>
+          <div class="color-pick" data-color="#854F0B" onclick="pickColor(this)" style="width:28px;height:28px;border-radius:50%;background:#854F0B;cursor:pointer"></div>
+          <div class="color-pick" data-color="#534AB7" onclick="pickColor(this)" style="width:28px;height:28px;border-radius:50%;background:#534AB7;cursor:pointer"></div>
+          <div class="color-pick" data-color="#085041" onclick="pickColor(this)" style="width:28px;height:28px;border-radius:50%;background:#085041;cursor:pointer"></div>
+          <div class="color-pick" data-color="#993556" onclick="pickColor(this)" style="width:28px;height:28px;border-radius:50%;background:#993556;cursor:pointer"></div>
+        </div>
+        <input type="hidden" id="cat-color" value="#185FA5">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('addCatModal')">Batal</button>
+      <button class="btn btn-primary" onclick="saveCat()">Simpan Kategori</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD LOCATION -->
+<div class="modal-overlay" id="addLocModal">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <div class="modal-title"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>Tambah / Edit Lokasi</div>
+      <button class="btn btn-sm" onclick="closeModal('addLocModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="locId">
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Kode Lokasi <span>*</span></label><input class="form-control" id="loc-kode" placeholder="Contoh: L01"></div>
+        <div class="form-group"><label class="form-label">Nama Lokasi <span>*</span></label><input class="form-control" id="loc-nama" placeholder="Contoh: Area Produksi A"></div>
+        <div class="form-group"><label class="form-label">Gedung</label><input class="form-control" id="loc-gedung" placeholder="Gedung Utama"></div>
+        <div class="form-group"><label class="form-label">Lantai</label>
+          <select class="form-control" id="loc-lantai">
+            <option>Basement</option><option>Lantai 1</option><option>Lantai 2</option>
+            <option>Lantai 3</option><option>Lantai 4</option><option>Rooftop</option><option>Outdoor</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">PIC Lokasi</label><select class="form-control" id="loc-pic"></select></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('addLocModal')">Batal</button>
+      <button class="btn btn-primary" onclick="saveLoc()">Simpan Lokasi</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD USER -->
+<div class="modal-overlay" id="addUserModal">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <div class="modal-title"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Tambah / Edit Pengguna</div>
+      <button class="btn btn-sm" onclick="closeModal('addUserModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="userId">
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Nama <span>*</span></label><input class="form-control" id="u-nama" placeholder="Nama lengkap"></div>
+        <div class="form-group"><label class="form-label">Role</label>
+          <select class="form-control" id="u-role">
+            <option>Teknisi</option><option>Supervisor</option><option>Admin</option><option>Manager</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Departemen</label><input class="form-control" id="u-dept" placeholder="Maintenance"></div>
+        <div class="form-group"><label class="form-label">Telepon</label><input class="form-control" id="u-tlp" placeholder="+62 8xx"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('addUserModal')">Batal</button>
+      <button class="btn btn-primary" onclick="saveUser()">Simpan Pengguna</button>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIFICATIONS -->
+<div class="modal-overlay" id="notifModal">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <div class="modal-title"><svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/></svg>Notifikasi</div>
+      <button class="btn btn-sm" onclick="closeModal('notifModal')">✕</button>
+    </div>
+    <div id="notifList" style="max-height:400px;overflow-y:auto"></div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="closeModal('notifModal');clearNotifs()">Tandai Semua Dibaca</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROFILE -->
+<div class="modal-overlay" id="profileModal">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <div class="modal-title"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Profil Pengguna</div>
+      <button class="btn btn-sm" onclick="closeModal('profileModal')">✕</button>
+    </div>
+    <div class="modal-body" style="text-align:center;padding:30px 20px">
+      <div style="width:70px;height:70px;border-radius:50%;background:var(--bg-blue);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:var(--blue);margin:0 auto 14px">AD</div>
+      <div style="font-size:17px;font-weight:700" id="profName">Administrator</div>
+      <div class="text-muted" style="font-size:13px">admin@perusahaan.com</div>
+      <span class="badge b-red" style="margin-top:8px">Admin</span>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('profileModal')">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<!-- QR MODAL -->
+<div class="modal-overlay" id="qrModal">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <div class="modal-title"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="5"/><rect x="16" y="3" width="5" height="5"/><rect x="3" y="16" width="5" height="5"/><path d="M21 16h-3v3M18 21h3M16 16v5M21 21v-2"/></svg>QR Code Aset</div>
+      <button class="btn btn-sm" onclick="closeModal('qrModal')">✕</button>
+    </div>
+    <div class="modal-body" style="text-align:center">
+      <div style="font-weight:700;margin-bottom:16px;font-size:15px" id="qrAssetName"></div>
+      <div class="qr-box"><div class="qr-inner" id="qrGrid"></div></div>
+      <p style="font-size:12px;color:var(--text3);margin-top:14px">Scan QR code ini untuk mengakses detail aset secara cepat. Cetak dan tempel pada fisik aset.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('qrModal')">Tutup</button>
+      <button class="btn btn-primary" onclick="window.print();toast('Mencetak QR Code...')">Cetak QR</button>
+    </div>
+  </div>
+</div>
+
+<!-- PDF PROGRESS -->
+<div class="modal-overlay" id="pdfProgressModal">
+  <div class="modal" id="pdfModal">
+    <div class="modal-body" style="padding:32px;text-align:center">
+      <div class="pdf-icon">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>
+      </div>
+      <div style="font-size:16px;font-weight:700;margin-bottom:6px" id="pdfProgTitle">Mempersiapkan PDF...</div>
+      <div style="font-size:13px;color:var(--text2);margin-bottom:20px" id="pdfProgSub">Menyusun data laporan</div>
+      <div class="prog-bar" style="height:10px;margin-bottom:8px"><div class="prog-fill" id="pdfBar" style="width:0%"></div></div>
+      <div style="font-size:13px;font-weight:700" id="pdfPct">0%</div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-wrap" aria-live="polite" aria-label="Notifikasi sistem"></div>
+
+<script>
+// ===========================
+// DATA STORE (localStorage)
+// ===========================
+const DB = {
+  get(key) { try { return JSON.parse(localStorage.getItem('erp_'+key)) || []; } catch(e) { return []; } },
+  set(key, val) { localStorage.setItem('erp_'+key, JSON.stringify(val)); localStorage.setItem('erp_lastSave', new Date().toISOString()); },
+  getObj(key) { try { return JSON.parse(localStorage.getItem('erp_'+key)) || {}; } catch(e) { return {}; } },
+  setObj(key, val) { localStorage.setItem('erp_'+key, JSON.stringify(val)); }
+};
+
+// ID generator
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+// Today's date string
+function today() { return new Date().toISOString().split('T')[0]; }
+function tomorrow() { const d = new Date(); d.setDate(d.getDate()+1); return d.toISOString().split('T')[0]; }
+function fmtDate(s) { if(!s) return '—'; try { return new Date(s).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}); } catch(e){ return s; } }
+function fmtNum(n) { if(!n) return '—'; return Number(n).toLocaleString('id-ID'); }
+
+// ===========================
+// SAMPLE DATA SEED
+// ===========================
+function seedData() {
+  if (DB.get('users').length > 0) return; // already seeded
+
+  DB.set('users', [
+    { id:'u1', nama:'Administrator', role:'Admin', dept:'IT', tlp:'+62 21 555 0100' },
+    { id:'u2', nama:'Budi Santoso', role:'Teknisi', dept:'Maintenance', tlp:'+62 812 0001' },
+    { id:'u3', nama:'Andi Ramadan', role:'Teknisi', dept:'Maintenance', tlp:'+62 812 0002' },
+    { id:'u4', nama:'Siti Marlina', role:'Supervisor', dept:'Maintenance', tlp:'+62 812 0003' },
+  ]);
+
+  DB.set('categories', [
+    { id:'c1', nama:'Utilitas', kode:'UTL', desc:'Sistem utilitas pabrik', color:'#185FA5' },
+    { id:'c2', nama:'Mesin Produksi', kode:'PROD', desc:'Mesin lini produksi', color:'#3B6D11' },
+    { id:'c3', nama:'HVAC', kode:'HVAC', desc:'Sistem tata udara', color:'#A32D2D' },
+    { id:'c4', nama:'Kendaraan', kode:'KDR', desc:'Armada kendaraan operasional', color:'#854F0B' },
+    { id:'c5', nama:'Elektronik', kode:'ELC', desc:'Peralatan elektronik & instrumen', color:'#534AB7' },
+  ]);
+
+  DB.set('locations', [
+    { id:'l1', kode:'L01', nama:'Area Produksi A', gedung:'Gedung Utama', lantai:'Lantai 1', pic:'u2' },
+    { id:'l2', kode:'L02', nama:'Area Utilitas B', gedung:'Gedung Utilitas', lantai:'Lantai 2', pic:'u3' },
+    { id:'l3', kode:'L03', nama:'Rooftop D', gedung:'Gedung D', lantai:'Rooftop', pic:'u4' },
+    { id:'l4', kode:'L04', nama:'Outdoor Genset', gedung:'Outdoor', lantai:'Outdoor', pic:'u2' },
+  ]);
+
+  DB.set('assets', [
+    { id:'a1', kode:'A001', nama:'Kompresor Udara', kategori:'c1', lokasi:'l2', merk:'Atlas Copco GA37', seri:'GA37-2019-142', tahun:2019, nilai:185000000, pic:'u2', kondisi:'Aktif', frekpm:'Bulanan', lastpm:'2026-06-10', nextpm:'2026-07-10', catatan:'Kapasitas 37 kW, tekanan 8 bar' },
+    { id:'a2', kode:'B003', nama:'Pompa Sentrifugal', kategori:'c1', lokasi:'l2', merk:'Grundfos CM10', seri:'CM10-2020-088', tahun:2020, nilai:45000000, pic:'u2', kondisi:'Perbaikan', frekpm:'Bulanan', lastpm:'2026-05-01', nextpm:'2026-06-25', catatan:'Flow rate 50 m3/jam' },
+    { id:'a3', kode:'C001', nama:'Generator Set', kategori:'c1', lokasi:'l4', merk:'Cummins 250 kVA', seri:'CUM250-2018-055', tahun:2018, nilai:320000000, pic:'u3', kondisi:'Aktif', frekpm:'3 Bulanan', lastpm:'2026-06-05', nextpm:'2026-09-05', catatan:'Backup power utama' },
+    { id:'a4', kode:'D002', nama:'Chiller Unit', kategori:'c3', lokasi:'l3', merk:'York YMC2 100 Ton', seri:'YORK-2021-012', tahun:2021, nilai:680000000, pic:'u4', kondisi:'Monitor', frekpm:'6 Bulanan', lastpm:'2026-05-20', nextpm:'2026-06-28', catatan:'Kapasitas pendinginan 100 TR' },
+    { id:'a5', kode:'E001', nama:'Conveyor Belt', kategori:'c2', lokasi:'l1', merk:'Flextrak 50m', seri:'FLX50-2022-004', tahun:2022, nilai:95000000, pic:'u3', kondisi:'Aktif', frekpm:'2 Mingguan', lastpm:'2026-06-15', nextpm:'2026-06-29', catatan:'Line A, kapasitas 2 ton/jam' },
+    { id:'a6', kode:'D001', nama:'Chiller Unit 2', kategori:'c3', lokasi:'l3', merk:'Daikin EWAD300', seri:'DAI300-2020-007', tahun:2020, nilai:750000000, pic:'u4', kondisi:'Perbaikan', frekpm:'6 Bulanan', lastpm:'2026-04-15', nextpm:'2026-06-25', catatan:'Downtime — menunggu spare part' },
+  ]);
+
+  DB.set('pm', [
+    { id:'pm1', wo:'WO-PM-001', aset:'a1', tipe:'Ganti Filter & Oli', tech:'u2', tgl:'2026-06-25', durasi:2.5, prio:'Normal', desc:'Ganti filter udara, ganti oli mesin, cek belt, bersihkan aftercooler', checklist:['LOTO mesin','Kuras oli lama','Pasang filter baru','Isi oli baru','Cek tensioner belt','Test run 15 menit','Dokumentasi foto'], material:'Filter udara 1 pcs, Oli SAE46 5L', status:'Pending', biaya:0, hasil:'' },
+    { id:'pm2', wo:'WO-PM-002', aset:'a3', tipe:'Inspeksi Rutin', tech:'u3', tgl:'2026-06-27', durasi:4, prio:'Normal', desc:'Cek baterai, belting, level cairan pendingin, running test', checklist:['Cek baterai aki','Cek belting','Cek level coolant','Running test 30 menit','Catat pembacaan'], material:'Air aki, coolant', status:'Pending', biaya:0, hasil:'' },
+    { id:'pm3', wo:'WO-PM-003', aset:'a4', tipe:'Cleaning Kondensor', tech:'u4', tgl:'2026-06-28', durasi:6, prio:'Tinggi', desc:'Cleaning kondensor dan evaporator, cek refrigerant level, kalibrasi termostat', checklist:['Isolasi unit','Flush kondensor','Cek refrigerant','Kalibrasi sensor suhu','Restart dan monitoring'], material:'Chemical cleaner, R22 refrigerant', status:'Proses', biaya:1500000, hasil:'Proses cleaning kondensor sedang berlangsung' },
+    { id:'pm4', wo:'WO-PM-004', aset:'a2', tipe:'Inspeksi Rutin', tech:'u2', tgl:'2026-06-10', durasi:2, prio:'Normal', desc:'Cek packing, seal, dan bearing pompa', checklist:['Cek seal','Cek bearing','Cek kopling'], material:'Grease, packing rope', status:'Overdue', biaya:0, hasil:'' },
+    { id:'pm5', wo:'WO-PM-005', aset:'a5', tipe:'Pelumasan & Tensioning', tech:'u3', tgl:'2026-06-15', durasi:1.5, prio:'Normal', desc:'Pelumasan semua bearing, tensioning belt, cek roller', checklist:['Lubrasi bearing','Setel tensioner','Cek roller','Test run'], material:'Grease SKF, belt tensioner', status:'Selesai', biaya:350000, hasil:'Semua oke, belt sudah disetel, bearing dilumasi' },
+  ]);
+
+  DB.set('cm', [
+    { id:'cm1', wo:'WO-CM-018', aset:'a2', prio:'Tinggi', reporter:'Operator Shift A', waktu:'2026-06-24T07:15', tech:'u2', eta:'2026-06-24', desc:'Kebocoran seal mekanik pada pompa — oli bercampur air, tekanan drop signifikan', action:'Aset dimatikan, area dibersihkan, produksi dialihkan', status:'Proses', biaya:2500000, durasi:0, catatan:'Diagnosa: seal mekanik bocor. Order spare part sedang diproses.' },
+    { id:'cm2', wo:'WO-CM-017', aset:'a6', prio:'Kritis', reporter:'Operator Gedung D', waktu:'2026-06-23T14:00', tech:'u4', eta:'2026-06-26', desc:'Chiller tidak menghasilkan pendinginan, suhu ruangan naik drastis ke 35°C', action:'AC split portable dipasang sementara, server room diamankan', status:'Tunggu Part', biaya:8500000, durasi:0, catatan:'Kompresor chiller rusak. Spare part dari supplier estimasi tiba 26 Juni.' },
+    { id:'cm3', wo:'WO-CM-016', aset:'a5', prio:'Sedang', reporter:'Supervisor Produksi', waktu:'2026-06-23T09:30', tech:'u3', eta:'2026-06-25', desc:'Belt conveyor slip dan meleset dari track, produksi line A terhenti', action:'Line A dimatikan, material dipindah ke line B', status:'Baru', biaya:0, durasi:0, catatan:'' },
+    { id:'cm4', wo:'WO-CM-015', aset:'a1', prio:'Sedang', reporter:'Teknisi Shift', waktu:'2026-06-21T10:00', tech:'u2', eta:'2026-06-21', desc:'Tekanan kompresor tidak stabil, fluktuasi 5-9 bar', action:'Dimatikan sementara, dicek pressure switch', status:'Selesai', biaya:450000, durasi:3.5, catatan:'Pressure switch diganti, kompresor kembali normal' },
+  ]);
+
+  DB.set('todos', [
+    { id:'t1', judul:'PM Kompresor A001 — Ganti filter & oli', wo:'pm1', tgl:'2026-06-25', prio:'high', tech:'u2', jam:2.5, catatan:'Siapkan filter dan oli sebelum mulai', h1:true, done:false },
+    { id:'t2', judul:'PM Generator C001 — Inspeksi rutin', wo:'pm2', tgl:'2026-06-25', prio:'med', tech:'u3', jam:4, catatan:'Cek baterai dan belting terlebih dahulu', h1:true, done:false },
+    { id:'t3', judul:'Koordinasi spare part Chiller D001', wo:'cm2', tgl:'2026-06-25', prio:'high', tech:'u4', jam:1, catatan:'Hubungi supplier untuk konfirmasi ETA', h1:true, done:false },
+    { id:'t4', judul:'Inspeksi rutin Conveyor Belt E001', wo:'', tgl:today(), prio:'med', tech:'u3', jam:1.5, catatan:'Cek kondisi belt dan roller', h1:false, done:false },
+    { id:'t5', judul:'Update laporan PM minggu ini ke sistem', wo:'', tgl:today(), prio:'low', tech:'u1', jam:1, catatan:'', h1:false, done:false },
+    { id:'t6', judul:'PM Pompa B003 — Follow up overdue', wo:'pm4', tgl:today(), prio:'high', tech:'u2', jam:2, catatan:'PM sudah overdue sejak 10 Juni', h1:false, done:false },
+    { id:'t7', judul:'Meeting koordinasi teknisi pagi', wo:'', tgl:today(), prio:'low', tech:'u4', jam:0.5, catatan:'08:00 di ruang rapat maintenance', h1:false, done:true },
+    { id:'t8', judul:'Input data aset baru ke sistem', wo:'', tgl:today(), prio:'low', tech:'u1', jam:1, catatan:'', h1:false, done:true },
+  ]);
+
+  DB.set('history', [
+    { id:'h1', wo:'WO-PM-005', tipe:'PM', aset:'a5', pekerjaan:'Pelumasan & tensioning belt', tech:'u3', durasi:1.5, selesai:'2026-06-15', biaya:350000 },
+    { id:'h2', wo:'WO-CM-015', tipe:'CM', aset:'a1', pekerjaan:'Ganti pressure switch', tech:'u2', durasi:3.5, selesai:'2026-06-21', biaya:450000 },
+    { id:'h3', wo:'WO-PM-009', tipe:'PM', aset:'a3', pekerjaan:'Service rutin genset', tech:'u4', durasi:4, selesai:'2026-06-05', biaya:1200000 },
+    { id:'h4', wo:'WO-CM-012', tipe:'CM', aset:'a5', pekerjaan:'Ganti belt conveyor', tech:'u3', durasi:5, selesai:'2026-06-08', biaya:2400000 },
+    { id:'h5', wo:'WO-PM-008', tipe:'PM', aset:'a1', pekerjaan:'Ganti filter & oli kompresor', tech:'u2', durasi:2.5, selesai:'2026-06-10', biaya:850000 },
+  ]);
+
+  DB.setObj('settings', {
+    company: 'PT. Industri Nusantara', code: 'PIN', industry: 'Manufaktur',
+    phone: '+62 21 555 0100', addr: 'Jl. Industri Raya No. 1, Jakarta',
+    pdfhead: 'PT. Industri Nusantara — Divisi Maintenance | Dokumen Resmi',
+    h1: '1', notifPM: true, notifCM: true, notifTodo: true, notifOverdue: true
+  });
+}
+
+// ===========================
+// NAVIGATION
+// ===========================
+function nav(page, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const pg = document.getElementById('page-'+page);
+  if (pg) pg.classList.add('active');
+  if (el) el.classList.add('active');
+  else {
+    const ni = document.querySelector(`.nav-item[data-page="${page}"]`);
+    if (ni) ni.classList.add('active');
+  }
+  // close sidebar on mobile
+  if (window.innerWidth < 768) document.getElementById('sidebar').classList.remove('open');
+  // render page
+  renderPage(page);
+}
+
+function renderPage(page) {
+  switch(page) {
+    case 'dashboard': renderDashboard(); break;
+    case 'todo': renderTodos(); break;
+    case 'assets': renderAssets(); break;
+    case 'categories': renderCategories(); break;
+    case 'locations': renderLocations(); break;
+    case 'preventive': renderPM(); break;
+    case 'corrective': renderCM(); break;
+    case 'schedule': renderCalendar(); break;
+    case 'history': renderHistory(); break;
+    case 'monitoring': renderMonitoring(); break;
+    case 'settings': renderSettings(); break;
+  }
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+// ===========================
+// MODALS
+// ===========================
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+document.addEventListener('click', e => {
+  if (e.target.classList.contains('modal-overlay')) {
+    e.target.classList.remove('open');
+  }
+});
+
+// ===========================
+// TOAST
+// ===========================
+function toast(msg, type='ok') {
+  const icons = {
+    ok: '<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>',
+    err: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+    info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+  };
+  const wrap = document.getElementById('toast-wrap');
+  const el = document.createElement('div');
+  el.className = `toast t-${type}`;
+  el.innerHTML = icons[type] + `<span>${msg}</span>`;
+  wrap.appendChild(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 300); }, 3000);
+}
+
+// ===========================
+// BADGE HELPERS
+// ===========================
+function statusBadge(s) {
+  const map = {
+    'Aktif':'b-green','Active':'b-green','Selesai':'b-teal','Done':'b-teal',
+    'Pending':'b-yellow','Proses':'b-blue','Overdue':'b-red','Kritis':'b-red',
+    'Tinggi':'b-red','Sedang':'b-yellow','Normal':'b-blue','Rendah':'b-gray',
+    'Baru':'b-gray','Tunggu Part':'b-yellow','Monitor':'b-yellow',
+    'Perbaikan':'b-red','Tidak Aktif':'b-gray','Low':'b-green','High':'b-red','Medium':'b-yellow',
+    'PM':'b-blue','CM':'b-red','Admin':'b-red','Supervisor':'b-yellow','Teknisi':'b-blue','Manager':'b-teal'
+  };
+  return `<span class="badge ${map[s]||'b-gray'}">${s}</span>`;
+}
+
+function prioColor(p) {
+  return {high:'#e24b4a',med:'#ef9f27',low:'#63992a'}[p]||'#888';
+}
+
+// ===========================
+// HELPERS
+// ===========================
+function getAssetName(id) { return DB.get('assets').find(a=>a.id===id)?.nama||'—'; }
+function getTechName(id) { return DB.get('users').find(u=>u.id===id)?.nama||id||'—'; }
+function getCatName(id) { return DB.get('categories').find(c=>c.id===id)?.nama||'—'; }
+function getLocName(id) { return DB.get('locations').find(l=>l.id===id)?.nama||'—'; }
+
+// ===========================
+// DASHBOARD
+// ===========================
+function refreshDashboard() { renderDashboard(); toast('Dashboard diperbarui!'); }
+
+function renderDashboard() {
+  const assets = DB.get('assets');
+  const pms = DB.get('pm');
+  const cms = DB.get('cm');
+  const todos = DB.get('todos');
+  const todayStr = today();
+
+  // Set date
+  document.getElementById('dashDate').textContent = new Date().toLocaleDateString('id-ID',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+  // H1 warning
+  const h1todos = todos.filter(t => t.tgl === tomorrow() && !t.done);
+  document.getElementById('h1Count').textContent = h1todos.length;
+  const pmH1 = pms.filter(p => p.tgl === tomorrow() && p.status !== 'Selesai');
+  const dashAlert = document.getElementById('dashAlert');
+  if (h1todos.length === 0 && pmH1.length === 0) dashAlert.style.display = 'none';
+  else dashAlert.style.display = 'flex';
+
+  // Stats
+  document.getElementById('d-total').textContent = assets.length;
+  document.getElementById('d-aktif').textContent = assets.filter(a=>a.kondisi==='Aktif').length;
+  document.getElementById('d-pm').textContent = pms.length;
+  document.getElementById('d-cm').textContent = cms.filter(c=>c.status!=='Selesai').length;
+  const todayTodos = todos.filter(t=>t.tgl===todayStr);
+  const doneTodos = todayTodos.filter(t=>t.done).length;
+  document.getElementById('d-todo').textContent = todayTodos.length;
+  document.getElementById('d-todosub').textContent = `${doneTodos} selesai, ${todayTodos.length-doneTodos} pending`;
+  const pmDone = pms.filter(p=>p.status==='Selesai').length;
+  document.getElementById('d-compl').textContent = pms.length ? Math.round(pmDone/pms.length*100)+'%' : '0%';
+
+  // Badge updates
+  const pendingTodos = todos.filter(t=>!t.done).length;
+  document.getElementById('todoBadge').textContent = pendingTodos;
+  const pmPending = pms.filter(p=>p.status!=='Selesai').length;
+  document.getElementById('pmBadge').textContent = pmPending;
+  document.getElementById('notifCount').textContent = h1todos.length + pmPending;
+
+  // Due table
+  const sorted = [...pms].filter(p=>p.status!=='Selesai').sort((a,b)=>a.tgl.localeCompare(b.tgl)).slice(0,6);
+  const dueTbl = document.getElementById('dueTbl');
+  dueTbl.innerHTML = sorted.length ? sorted.map(p => {
+    const isUrgent = p.tgl <= tomorrow();
+    return `<tr>
+      <td><strong>${getAssetName(p.aset)}</strong></td>
+      <td><span class="badge b-blue">PM</span></td>
+      <td style="${isUrgent?'color:var(--red);font-weight:700':''}">
+        ${p.tgl === tomorrow() ? '⚠ Besok' : p.tgl <= todayStr ? '🔴 Overdue' : fmtDate(p.tgl)}
+      </td>
+      <td>${statusBadge(p.status)}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--text3);padding:20px">Tidak ada jadwal mendatang</td></tr>';
+
+  // CM in due table
+  const cmActive = cms.filter(c=>c.status!=='Selesai').slice(0,3);
+  dueTbl.innerHTML += cmActive.map(c => `<tr>
+    <td><strong>${getAssetName(c.aset)}</strong></td>
+    <td><span class="badge b-red">CM</span></td>
+    <td style="color:var(--red);font-weight:600">Segera</td>
+    <td>${statusBadge(c.status)}</td>
+  </tr>`).join('');
+
+  // Category bars
+  const cats = DB.get('categories');
+  const catBars = document.getElementById('catBars');
+  catBars.innerHTML = cats.map(cat => {
+    const count = assets.filter(a=>a.kategori===cat.id).length;
+    const pct = assets.length ? Math.round(count/assets.length*100) : 0;
+    return `<div style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+        <span>${cat.nama}</span><span style="font-weight:700">${count} unit</span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" style="width:${pct}%;background:${cat.color}"></div></div>
+    </div>`;
+  }).join('');
+
+  // Activity timeline
+  const hist = DB.get('history');
+  const acts = [
+    ...pms.filter(p=>p.status==='Selesai').map(p=>({type:'PM',text:`PM ${getAssetName(p.aset)} selesai oleh ${getTechName(p.tech)}`,date:p.tgl,color:'var(--blue)'})),
+    ...cms.map(c=>({type:'CM',text:`CM ${getAssetName(c.aset)}: ${c.desc.slice(0,60)}...`,date:c.waktu?.split('T')[0]||today(),color:'#ef9f27'})),
+    ...hist.slice(0,3).map(h=>({type:h.tipe,text:`${h.tipe} ${getAssetName(h.aset)} — ${h.pekerjaan}`,date:h.selesai,color:h.tipe==='PM'?'var(--blue)':'var(--red)'})),
+  ].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6);
+
+  document.getElementById('actTimeline').innerHTML = acts.map(a => `
+    <div class="tl-item">
+      <div class="tl-dot" style="background:${a.color}"></div>
+      <div class="tl-date">${fmtDate(a.date)}</div>
+      <div class="tl-text">${a.text}</div>
+    </div>
+  `).join('');
+}
+
+// ===========================
+// TODOS
+// ===========================
+function renderTodos() {
+  let todos = DB.get('todos');
+  const users = DB.get('users');
+  const dateF = document.getElementById('todoFilterDate')?.value || 'all';
+  const prioF = document.getElementById('todoFilterPrio')?.value || 'all';
+  const statusF = document.getElementById('todoFilterStatus')?.value || 'pending';
+  const techF = document.getElementById('todoFilterTech')?.value || 'all';
+
+  // populate tech filter
+  const techSel = document.getElementById('todoFilterTech');
+  if (techSel && techSel.options.length === 1) {
+    users.forEach(u => techSel.innerHTML += `<option value="${u.id}">${u.nama}</option>`);
+  }
+
+  // H1 alert
+  const h1todos = todos.filter(t => t.tgl === tomorrow() && !t.done);
+  const h1Alert = document.getElementById('h1Alert');
+  if (h1todos.length > 0) {
+    h1Alert.style.display = 'flex';
+    document.getElementById('h1AlertMsg').innerHTML = `<strong>⚠ Peringatan H-1 — Besok ${fmtDate(tomorrow())}:</strong> Ada <strong>${h1todos.length}</strong> pekerjaan yang harus disiapkan mulai sekarang. Teknisi, tools, dan material harus siap.`;
+  } else { h1Alert.style.display = 'none'; }
+
+  // filters
+  if (dateF === 'today') todos = todos.filter(t => t.tgl === today());
+  else if (dateF === 'tomorrow') todos = todos.filter(t => t.tgl === tomorrow());
+  if (prioF !== 'all') todos = todos.filter(t => t.prio === prioF);
+  if (statusF === 'done') todos = todos.filter(t => t.done);
+  else if (statusF === 'pending') todos = todos.filter(t => !t.done);
+  if (techF !== 'all') todos = todos.filter(t => t.tech === techF);
+
+  // sort: h1 first, then by date, then by prio
+  const prioOrder = {high:0,med:1,low:2};
+  todos.sort((a,b) => {
+    if (a.h1 && !b.h1) return -1; if (!a.h1 && b.h1) return 1;
+    if (a.tgl !== b.tgl) return a.tgl.localeCompare(b.tgl);
+    return (prioOrder[a.prio]||2) - (prioOrder[b.prio]||2);
+  });
+
+  document.getElementById('todoCount').textContent = `${todos.length} item`;
+  const list = document.getElementById('todoList');
+  if (!todos.length) {
+    list.innerHTML = '<div class="empty"><svg viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg><p>Tidak ada todo yang cocok dengan filter</p></div>';
+    return;
+  }
+  list.innerHTML = todos.map(t => `
+    <div class="todo-item">
+      <div class="prio-dot" style="background:${prioColor(t.prio)};margin-top:8px"></div>
+      <div class="todo-check ${t.done?'done':''}" onclick="toggleTodo('${t.id}')">
+        <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <div class="todo-body">
+        <div class="todo-title ${t.done?'done':''}">${t.judul}${t.h1 && t.tgl===tomorrow()?'<span class="h1-tag">⚠ H-1 Besok</span>':''}</div>
+        <div class="todo-meta">
+          <span><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>${fmtDate(t.tgl)}</span>
+          <span><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>${getTechName(t.tech)}</span>
+          ${t.jam?`<span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>${t.jam} jam</span>`:''}
+          ${t.wo?`<span><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/></svg>${t.wo}</span>`:''}
+        </div>
+        ${t.catatan?`<div style="font-size:12px;color:var(--text3);margin-top:4px;font-style:italic">${t.catatan}</div>`:''}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;margin-left:auto">
+        <button class="btn btn-sm" onclick="editTodo('${t.id}')"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+        <button class="btn btn-sm btn-danger" onclick="deleteTodo('${t.id}')"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg></button>
+      </div>
+    </div>
+  `).join('');
+
+  // Update badge
+  const allPending = DB.get('todos').filter(t=>!t.done).length;
+  document.getElementById('todoBadge').textContent = allPending;
+}
+
+function toggleTodo(id) {
+  const todos = DB.get('todos');
+  const t = todos.find(x=>x.id===id);
+  if (t) { t.done = !t.done; DB.set('todos', todos); renderTodos(); toast(t.done?'Pekerjaan selesai ✓':'Todo dibuka kembali','ok'); }
+}
+
+function deleteTodo(id) {
+  if (!confirm('Hapus todo ini?')) return;
+  let todos = DB.get('todos');
+  todos = todos.filter(t=>t.id!==id);
+  DB.set('todos', todos);
+  renderTodos();
+  toast('Todo dihapus','info');
+}
+
+function openAddTodo() {
+  document.getElementById('todoModalTitle').textContent = 'Tambah Todo Harian';
+  document.getElementById('todoId').value = '';
+  document.getElementById('t-judul').value = '';
+  document.getElementById('t-tgl').value = today();
+  document.getElementById('t-prio').value = 'med';
+  document.getElementById('t-jam').value = 1;
+  document.getElementById('t-catatan').value = '';
+  document.getElementById('t-h1').checked = true;
+  // populate tech
+  const techSel = document.getElementById('t-tech');
+  techSel.innerHTML = DB.get('users').map(u=>`<option value="${u.id}">${u.nama}</option>`).join('');
+  // populate WO
+  const woSel = document.getElementById('t-wo');
+  const pms = DB.get('pm'); const cms = DB.get('cm');
+  woSel.innerHTML = '<option value="">— Tidak terkait WO —</option>' +
+    pms.map(p=>`<option value="${p.wo}">${p.wo} — ${getAssetName(p.aset)}</option>`).join('') +
+    cms.map(c=>`<option value="${c.wo}">${c.wo} — ${getAssetName(c.aset)}</option>`).join('');
+  openModal('addTodoModal');
+}
+
+function editTodo(id) {
+  const t = DB.get('todos').find(x=>x.id===id);
+  if (!t) return;
+  document.getElementById('todoModalTitle').textContent = 'Edit Todo';
+  document.getElementById('todoId').value = t.id;
+  document.getElementById('t-judul').value = t.judul;
+  document.getElementById('t-tgl').value = t.tgl;
+  document.getElementById('t-prio').value = t.prio;
+  document.getElementById('t-jam').value = t.jam;
+  document.getElementById('t-catatan').value = t.catatan||'';
+  document.getElementById('t-h1').checked = t.h1;
+  const techSel = document.getElementById('t-tech');
+  techSel.innerHTML = DB.get('users').map(u=>`<option value="${u.id}" ${u.id===t.tech?'selected':''}>${u.nama}</option>`).join('');
+  const woSel = document.getElementById('t-wo');
+  const pms = DB.get('pm'); const cms = DB.get('cm');
+  woSel.innerHTML = '<option value="">— Tidak terkait WO —</option>' +
+    pms.map(p=>`<option value="${p.wo}" ${p.wo===t.wo?'selected':''}>${p.wo} — ${getAssetName(p.aset)}</option>`).join('') +
+    cms.map(c=>`<option value="${c.wo}" ${c.wo===t.wo?'selected':''}>${c.wo} — ${getAssetName(c.aset)}</option>`).join('');
+  openModal('addTodoModal');
+}
+
+function saveTodo() {
+  const judul = document.getElementById('t-judul').value.trim();
+  const tgl = document.getElementById('t-tgl').value;
+  if (!judul || !tgl) { toast('Judul dan tanggal wajib diisi','err'); return; }
+  const todos = DB.get('todos');
+  const id = document.getElementById('todoId').value;
+  const obj = {
+    id: id || uid(), judul, tgl,
+    prio: document.getElementById('t-prio').value,
+    tech: document.getElementById('t-tech').value,
+    jam: parseFloat(document.getElementById('t-jam').value)||1,
+    catatan: document.getElementById('t-catatan').value,
+    wo: document.getElementById('t-wo').value,
+    h1: document.getElementById('t-h1').checked,
+    done: false
+  };
+  if (id) { const i = todos.findIndex(t=>t.id===id); if(i>-1) todos[i] = obj; }
+  else todos.push(obj);
+  DB.set('todos', todos);
+  closeModal('addTodoModal');
+  renderTodos();
+  toast('Todo berhasil disimpan!');
+}
+
+// ===========================
+// ASSETS
+// ===========================
+function renderAssets() {
+  let assets = DB.get('assets');
+  const search = (document.getElementById('assetSearch')?.value||'').toLowerCase();
+  const catF = document.getElementById('assetFilterCat')?.value || 'all';
+  const statusF = document.getElementById('assetFilterStatus')?.value || 'all';
+
+  // populate cat filter
+  const catSel = document.getElementById('assetFilterCat');
+  if (catSel && catSel.options.length <= 1) {
+    DB.get('categories').forEach(c => catSel.innerHTML += `<option value="${c.id}">${c.nama}</option>`);
+  }
+
+  if (search) assets = assets.filter(a => (a.nama+a.kode+a.merk+(getLocName(a.lokasi))).toLowerCase().includes(search));
+  if (catF !== 'all') assets = assets.filter(a => a.kategori === catF);
+  if (statusF !== 'all') assets = assets.filter(a => a.kondisi === statusF);
+
+  const tbody = document.getElementById('assetTbl');
+  if (!assets.length) {
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg><p>Tidak ada aset ditemukan</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = assets.map(a => {
+    const nextpmUrgent = a.nextpm && a.nextpm <= tomorrow();
+    return `<tr>
+      <td><span class="mono">${a.kode}</span></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="asset-icon"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg></div>
+          <div>
+            <div class="fw-bold">${a.nama}</div>
+            <div style="font-size:11px;color:var(--text3)">${a.merk||'—'}</div>
+          </div>
+        </div>
+      </td>
+      <td>${getCatName(a.kategori)}</td>
+      <td>${getLocName(a.lokasi)}</td>
+      <td>${statusBadge(a.kondisi)}</td>
+      <td style="font-size:12px">${fmtDate(a.lastpm)}</td>
+      <td style="font-size:12px;${nextpmUrgent?'color:var(--red);font-weight:700':''}">${fmtDate(a.nextpm)}</td>
+      <td>
+        <div style="display:flex;gap:4px;flex-wrap:nowrap">
+          <button class="btn btn-sm" onclick="viewAsset('${a.id}')" title="Detail">
+            <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+          <button class="btn btn-sm" onclick="openEditAsset('${a.id}')" title="Edit">
+            <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+          <button class="btn btn-sm" onclick="showQR('${a.id}')" title="QR Code">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="5"/><rect x="16" y="3" width="5" height="5"/><rect x="3" y="16" width="5" height="5"/><path d="M21 16h-3v3M18 21h3M16 16v5"/></svg>
+          </button>
+          <button class="btn btn-sm btn-danger" onclick="deleteAsset('${a.id}')" title="Hapus">
+            <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+          </button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function openAddAsset() {
+  document.getElementById('assetModalTitle').textContent = 'Tambah Aset Baru';
+  document.getElementById('assetId').value = '';
+  ['a-kode','a-nama','a-merk','a-seri','a-catatan'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('a-tahun').value = new Date().getFullYear();
+  document.getElementById('a-nilai').value = '';
+  document.getElementById('a-tglbeli').value = '';
+  document.getElementById('a-kondisi').value = 'Aktif';
+  document.getElementById('a-frekpm').value = 'Bulanan';
+  populateAssetSelects();
+  openModal('addAssetModal');
+}
+
+function openEditAsset(id) {
+  const a = DB.get('assets').find(x=>x.id===id);
+  if (!a) return;
+  document.getElementById('assetModalTitle').textContent = 'Edit Aset';
+  document.getElementById('assetId').value = a.id;
+  document.getElementById('a-kode').value = a.kode;
+  document.getElementById('a-nama').value = a.nama;
+  document.getElementById('a-merk').value = a.merk||'';
+  document.getElementById('a-seri').value = a.seri||'';
+  document.getElementById('a-tahun').value = a.tahun||'';
+  document.getElementById('a-nilai').value = a.nilai||'';
+  document.getElementById('a-tglbeli').value = a.tglbeli||'';
+  document.getElementById('a-kondisi').value = a.kondisi||'Aktif';
+  document.getElementById('a-frekpm').value = a.frekpm||'Bulanan';
+  document.getElementById('a-catatan').value = a.catatan||'';
+  populateAssetSelects(a);
+  openModal('addAssetModal');
+}
+
+function populateAssetSelects(a) {
+  const cats = DB.get('categories');
+  const locs = DB.get('locations');
+  const users = DB.get('users');
+  document.getElementById('a-kat').innerHTML = cats.map(c=>`<option value="${c.id}" ${a&&a.kategori===c.id?'selected':''}>${c.nama}</option>`).join('');
+  document.getElementById('a-lok').innerHTML = locs.map(l=>`<option value="${l.id}" ${a&&a.lokasi===l.id?'selected':''}>${l.nama}</option>`).join('');
+  document.getElementById('a-pic').innerHTML = users.map(u=>`<option value="${u.id}" ${a&&a.pic===u.id?'selected':''}>${u.nama}</option>`).join('');
+}
+
+function saveAsset() {
+  const nama = document.getElementById('a-nama').value.trim();
+  const kode = document.getElementById('a-kode').value.trim();
+  if (!nama || !kode) { toast('Nama dan kode aset wajib diisi','err'); return; }
+  const assets = DB.get('assets');
+  const id = document.getElementById('assetId').value;
+  const obj = {
+    id: id || uid(), kode, nama,
+    kategori: document.getElementById('a-kat').value,
+    lokasi: document.getElementById('a-lok').value,
+    merk: document.getElementById('a-merk').value,
+    seri: document.getElementById('a-seri').value,
+    tahun: parseInt(document.getElementById('a-tahun').value)||null,
+    nilai: parseFloat(document.getElementById('a-nilai').value)||null,
+    pic: document.getElementById('a-pic').value,
+    kondisi: document.getElementById('a-kondisi').value,
+    frekpm: document.getElementById('a-frekpm').value,
+    tglbeli: document.getElementById('a-tglbeli').value,
+    catatan: document.getElementById('a-catatan').value,
+    lastpm: id ? (DB.get('assets').find(a=>a.id===id)?.lastpm||'') : '',
+    nextpm: id ? (DB.get('assets').find(a=>a.id===id)?.nextpm||'') : '',
+  };
+  if (id) { const i = assets.findIndex(a=>a.id===id); if(i>-1) assets[i]=obj; }
+  else assets.push(obj);
+  DB.set('assets', assets);
+  closeModal('addAssetModal');
+  renderAssets();
+  toast('Aset berhasil disimpan!');
+}
+
+function deleteAsset(id) {
+  if (!confirm('Hapus aset ini? Semua WO terkait tetap ada.')) return;
+  let assets = DB.get('assets');
+  assets = assets.filter(a=>a.id!==id);
+  DB.set('assets', assets);
+  renderAssets();
+  toast('Aset dihapus','info');
+}
+
+let _currentDetailAsset = null;
+function viewAsset(id) {
+  const a = DB.get('assets').find(x=>x.id===id);
+  if (!a) return;
+  _currentDetailAsset = a;
+  document.getElementById('detailAssetName').textContent = `${a.nama} (${a.kode})`;
+  document.getElementById('detailGrid').innerHTML = [
+    ['Kode', `<span class="mono">${a.kode}</span>`],
+    ['Kategori', getCatName(a.kategori)],
+    ['Lokasi', getLocName(a.lokasi)],
+    ['Merk / Model', a.merk||'—'],
+    ['No. Seri', a.seri||'—'],
+    ['Tahun Perolehan', a.tahun||'—'],
+    ['Nilai Aset', a.nilai ? 'Rp '+fmtNum(a.nilai) : '—'],
+    ['PIC', getTechName(a.pic)],
+    ['Kondisi', statusBadge(a.kondisi)],
+    ['Frekuensi PM', a.frekpm||'—'],
+    ['Last PM', `<span style="color:var(--green);font-weight:600">${fmtDate(a.lastpm)||'Belum ada'}</span>`],
+    ['Next PM', `<span style="${a.nextpm<=tomorrow()?'color:var(--red);font-weight:700':''}">${fmtDate(a.nextpm)||'Belum dijadwal'}</span>`],
+  ].map(([l,v]) => `<div class="detail-cell"><div class="dc-label">${l}</div><div class="dc-val">${v}</div></div>`).join('');
+
+  // History
+  const allWO = [...DB.get('pm').filter(p=>p.aset===id),...DB.get('cm').filter(c=>c.aset===id),...DB.get('history').filter(h=>h.aset===id)];
+  document.getElementById('assetHistTimeline').innerHTML = allWO.length ? allWO.slice(0,8).map(w => `
+    <div class="tl-item">
+      <div class="tl-dot" style="background:${w.tipe==='PM'||w.wo?.includes('PM')?'var(--blue)':'var(--red)'}"></div>
+      <div class="tl-date">${fmtDate(w.tgl||w.selesai||w.waktu?.split('T')[0])}</div>
+      <div class="tl-text"><strong>${w.wo||'—'}</strong> — ${w.pekerjaan||w.desc?.slice(0,60)||w.tipe||''}</div>
+    </div>
+  `).join('') : '<div class="empty"><p>Belum ada riwayat</p></div>';
+
+  dtab('info', null);
+  openModal('assetDetailModal');
+}
+
+function openAddPMFromAsset() {
+  if (_currentDetailAsset) {
+    openAddPM(_currentDetailAsset.id);
+  }
+}
+
+// ===========================
+// CATEGORIES
+// ===========================
+function renderCategories() {
+  const cats = DB.get('categories');
+  const assets = DB.get('assets');
+  const grid = document.getElementById('catGrid');
+  grid.innerHTML = cats.map(c => {
+    const count = assets.filter(a=>a.kategori===c.id).length;
+    return `<div class="card" style="margin-bottom:0">
+      <div class="card-body">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+          <div style="width:44px;height:44px;border-radius:var(--radius);background:${c.color}22;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">
+            <svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:${c.color};fill:none;stroke-width:2"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
+          </div>
+          <div style="flex:1">
+            <div class="fw-bold">${c.nama}</div>
+            <div style="font-size:12px;color:var(--text3)">${c.kode||''} · ${count} aset</div>
+          </div>
+        </div>
+        ${c.desc?`<div style="font-size:12px;color:var(--text2);margin-bottom:12px">${c.desc}</div>`:''}
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-sm" style="flex:1" onclick="editCat('${c.id}')">Edit</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteCat('${c.id}')"><svg viewBox="0 0 24 24" style="width:13px;height:13px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg></button>
+        </div>
+      </div>
+    </div>`;
+  }).join('') + `
+    <div class="card" style="margin-bottom:0;border:2px dashed var(--border);cursor:pointer" onclick="openAddCat()">
+      <div class="card-body" style="display:flex;align-items:center;justify-content:center;gap:8px;color:var(--text3);padding:30px;flex-direction:column">
+        <svg viewBox="0 0 24 24" style="width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span style="font-size:13px;font-weight:600">Tambah Kategori</span>
+      </div>
+    </div>`;
+}
+
+function openAddCat() {
+  document.getElementById('catId').value = '';
+  document.getElementById('cat-nama').value = '';
+  document.getElementById('cat-kode').value = '';
+  document.getElementById('cat-desc').value = '';
+  document.getElementById('cat-color').value = '#185FA5';
+  document.querySelectorAll('.color-pick').forEach(el => el.style.border = '2px solid transparent');
+  document.querySelector('.color-pick[data-color="#185FA5"]').style.border = '3px solid var(--text)';
+  openModal('addCatModal');
+}
+
+function editCat(id) {
+  const c = DB.get('categories').find(x=>x.id===id);
+  if (!c) return;
+  document.getElementById('catId').value = c.id;
+  document.getElementById('cat-nama').value = c.nama;
+  document.getElementById('cat-kode').value = c.kode||'';
+  document.getElementById('cat-desc').value = c.desc||'';
+  document.getElementById('cat-color').value = c.color||'#185FA5';
+  document.querySelectorAll('.color-pick').forEach(el => el.style.border = el.dataset.color===c.color ? '3px solid var(--text)' : '2px solid transparent');
+  openModal('addCatModal');
+}
+
+function saveCat() {
+  const nama = document.getElementById('cat-nama').value.trim();
+  if (!nama) { toast('Nama kategori wajib diisi','err'); return; }
+  const cats = DB.get('categories');
+  const id = document.getElementById('catId').value;
+  const obj = { id: id||uid(), nama, kode: document.getElementById('cat-kode').value, desc: document.getElementById('cat-desc').value, color: document.getElementById('cat-color').value };
+  if (id) { const i = cats.findIndex(c=>c.id===id); if(i>-1) cats[i]=obj; }
+  else cats.push(obj);
+  DB.set('categories', cats);
+  closeModal('addCatModal');
+  renderCategories();
+  toast('Kategori disimpan!');
+}
+
+function deleteCat(id) {
+  if (!confirm('Hapus kategori ini?')) return;
+  DB.set('categories', DB.get('categories').filter(c=>c.id!==id));
+  renderCategories();
+  toast('Kategori dihapus','info');
+}
+
+function pickColor(el) {
+  document.querySelectorAll('.color-pick').forEach(e => e.style.border = '2px solid transparent');
+  el.style.border = '3px solid var(--text)';
+  document.getElementById('cat-color').value = el.dataset.color;
+}
+
+// ===========================
+// LOCATIONS
+// ===========================
+function renderLocations() {
+  const locs = DB.get('locations');
+  const assets = DB.get('assets');
+  const tbody = document.getElementById('locTbl');
+  tbody.innerHTML = locs.map(l => {
+    const count = assets.filter(a=>a.lokasi===l.id).length;
+    return `<tr>
+      <td><span class="mono">${l.kode}</span></td>
+      <td class="fw-bold">${l.nama}</td>
+      <td>${l.gedung||'—'}</td>
+      <td>${l.lantai||'—'}</td>
+      <td><span class="badge b-blue">${count} aset</span></td>
+      <td>${getTechName(l.pic)}</td>
+      <td>
+        <button class="btn btn-sm" onclick="editLoc('${l.id}')"><svg viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+        <button class="btn btn-sm btn-danger" onclick="deleteLoc('${l.id}')"><svg viewBox="0 0 24 24" style="width:13px;height:13px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg></button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function openAddLoc() {
+  ['locId','loc-kode','loc-nama','loc-gedung'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('loc-lantai').value = 'Lantai 1';
+  const picSel = document.getElementById('loc-pic');
+  picSel.innerHTML = DB.get('users').map(u=>`<option value="${u.id}">${u.nama}</option>`).join('');
+  openModal('addLocModal');
+}
+
+function editLoc(id) {
+  const l = DB.get('locations').find(x=>x.id===id);
+  if (!l) return;
+  document.getElementById('locId').value = l.id;
+  document.getElementById('loc-kode').value = l.kode;
+  document.getElementById('loc-nama').value = l.nama;
+  document.getElementById('loc-gedung').value = l.gedung||'';
+  document.getElementById('loc-lantai').value = l.lantai||'Lantai 1';
+  const picSel = document.getElementById('loc-pic');
+  picSel.innerHTML = DB.get('users').map(u=>`<option value="${u.id}" ${u.id===l.pic?'selected':''}>${u.nama}</option>`).join('');
+  openModal('addLocModal');
+}
+
+function saveLoc() {
+  const nama = document.getElementById('loc-nama').value.trim();
+  const kode = document.getElementById('loc-kode').value.trim();
+  if (!nama || !kode) { toast('Kode dan nama lokasi wajib diisi','err'); return; }
+  const locs = DB.get('locations');
+  const id = document.getElementById('locId').value;
+  const obj = { id: id||uid(), kode, nama, gedung: document.getElementById('loc-gedung').value, lantai: document.getElementById('loc-lantai').value, pic: document.getElementById('loc-pic').value };
+  if (id) { const i = locs.findIndex(l=>l.id===id); if(i>-1) locs[i]=obj; } else locs.push(obj);
+  DB.set('locations', locs);
+  closeModal('addLocModal');
+  renderLocations();
+  toast('Lokasi disimpan!');
+}
+
+function deleteLoc(id) {
+  if (!confirm('Hapus lokasi ini?')) return;
+  DB.set('locations', DB.get('locations').filter(l=>l.id!==id));
+  renderLocations(); toast('Lokasi dihapus','info');
+}
+
+// ===========================
+// PM
+// ===========================
+let pmFilter = 'all';
+function renderPM() {
+  const pms = DB.get('pm');
+  // stats
+  const stats = [
+    {label:'Total PM',val:pms.length,cls:'s-blue'},
+    {label:'Selesai',val:pms.filter(p=>p.status==='Selesai').length,cls:'s-green'},
+    {label:'Pending',val:pms.filter(p=>p.status==='Pending').length,cls:'s-yellow'},
+    {label:'Overdue',val:pms.filter(p=>p.status==='Overdue').length,cls:'s-red'},
+  ];
+  document.getElementById('pmStats').innerHTML = stats.map(s=>`<div class="stat-card ${s.cls}"><div class="stat-label">${s.label}</div><div class="stat-value">${s.val}</div></div>`).join('');
+
+  let filtered = pmFilter==='all' ? pms : pms.filter(p=>p.status===pmFilter);
+  const tbody = document.getElementById('pmTbl');
+  tbody.innerHTML = filtered.length ? filtered.map(p => {
+    const urgent = p.tgl <= tomorrow() && p.status !== 'Selesai';
+    return `<tr>
+      <td><span class="mono">${p.wo}</span></td>
+      <td><strong>${getAssetName(p.aset)}</strong></td>
+      <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.desc?.slice(0,40)||p.tipe}</td>
+      <td>${getTechName(p.tech)}</td>
+      <td style="${urgent?'color:var(--red);font-weight:700':''}">${p.tgl===tomorrow()?'⚠ Besok':fmtDate(p.tgl)}</td>
+      <td>${statusBadge(p.prio||'Normal')}</td>
+      <td>${statusBadge(p.status)}</td>
+      <td>
+        <div style="display:flex;gap:4px">
+          <button class="btn btn-sm btn-primary" onclick="editPM('${p.id}')">Detail</button>
+          <button class="btn btn-sm btn-danger" onclick="deletePM('${p.id}')"><svg viewBox="0 0 24 24" style="width:13px;height:13px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/></svg></button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="8"><div class="empty"><p>Tidak ada WO PM dengan filter ini</p></div></td></tr>`;
+}
+
+function filterWO(type, status, el) {
+  document.querySelectorAll('.fc').forEach(f=>f.classList.remove('active'));
+  el.classList.add('active');
+  if (type==='pm') { pmFilter=status; renderPM(); }
+  else { cmFilter=status; renderCM(); }
+}
+
+function openAddPM(presetAsset) {
+  document.getElementById('pmModalTitle').textContent = 'Buat Work Order PM';
+  document.getElementById('pmId').value = '';
+  document.getElementById('pm-desc').value = '';
+  document.getElementById('pm-material').value = '';
+  document.getElementById('pm-durasi').value = 2;
+  document.getElementById('pm-prio').value = 'Normal';
+  document.getElementById('pm-status').value = 'Pending';
+  document.getElementById('pm-biaya').value = '';
+  document.getElementById('pm-hasil').value = '';
+  document.getElementById('pm-durasi-real').value = '';
+  document.getElementById('pm-tgl').value = today();
+  document.getElementById('pm-tipe').value = 'Inspeksi Rutin';
+  document.getElementById('pmChecklist').innerHTML = '';
+  addCheckItem('pmChecklist');
+
+  const asetSel = document.getElementById('pm-aset');
+  asetSel.innerHTML = DB.get('assets').map(a=>`<option value="${a.id}" ${a.id===presetAsset?'selected':''}>${a.nama} (${a.kode})</option>`).join('');
+  const techSel = document.getElementById('pm-tech');
+  techSel.innerHTML = DB.get('users').filter(u=>u.role!=='Manager').map(u=>`<option value="${u.id}">${u.nama}</option>`).join('');
+  togglePMFields();
+  openModal('addPMModal');
+}
+
+function editPM(id) {
+  const p = DB.get('pm').find(x=>x.id===id);
+  if (!p) return;
+  document.getElementById('pmModalTitle').textContent = 'Edit WO PM: '+p.wo;
+  document.getElementById('pmId').value = p.id;
+  document.getElementById('pm-desc').value = p.desc||'';
+  document.getElementById('pm-material').value = p.material||'';
+  document.getElementById('pm-durasi').value = p.durasi||2;
+  document.getElementById('pm-prio').value = p.prio||'Normal';
+  document.getElementById('pm-status').value = p.status||'Pending';
+  document.getElementById('pm-biaya').value = p.biaya||'';
+  document.getElementById('pm-hasil').value = p.hasil||'';
+  document.getElementById('pm-durasi-real').value = p.durasiReal||'';
+  document.getElementById('pm-tgl').value = p.tgl||today();
+  document.getElementById('pm-tipe').value = p.tipe||'Inspeksi Rutin';
+
+  const asetSel = document.getElementById('pm-aset');
+  asetSel.innerHTML = DB.get('assets').map(a=>`<option value="${a.id}" ${a.id===p.aset?'selected':''}>${a.nama} (${a.kode})</option>`).join('');
+  const techSel = document.getElementById('pm-tech');
+  techSel.innerHTML = DB.get('users').filter(u=>u.role!=='Manager').map(u=>`<option value="${u.id}" ${u.id===p.tech?'selected':''}>${u.nama}</option>`).join('');
+
+  const cl = document.getElementById('pmChecklist');
+  cl.innerHTML = '';
+  (p.checklist||[]).forEach(item => {
+    const d = document.createElement('div');
+    d.style.cssText = 'display:flex;gap:6px;margin-bottom:6px';
+    d.innerHTML = `<input class="form-control" value="${item}" placeholder="Item checklist"><button class="btn btn-sm btn-danger" onclick="this.parentElement.remove()">✕</button>`;
+    cl.appendChild(d);
+  });
+  if (!p.checklist?.length) addCheckItem('pmChecklist');
+
+  togglePMFields();
+  openModal('addPMModal');
+}
+
+function togglePMFields() {
+  const status = document.getElementById('pm-status').value;
+  const showExtra = ['Selesai','Proses'].includes(status);
+  ['pm-biaya-wrap','pm-durasi-real-wrap','pm-hasil-wrap'].forEach(id => {
+    document.getElementById(id).style.display = showExtra ? 'block' : 'none';
+  });
+}
+document.getElementById('pm-status')?.addEventListener('change', togglePMFields);
+
+function addCheckItem(containerId) {
+  const cl = document.getElementById(containerId);
+  const d = document.createElement('div');
+  d.style.cssText = 'display:flex;gap:6px;margin-bottom:6px';
+  d.innerHTML = `<input class="form-control" placeholder="Item checklist"><button class="btn btn-sm btn-danger" onclick="this.parentElement.remove()">✕</button>`;
+  cl.appendChild(d);
+  d.querySelector('input').focus();
+}
+
+function savePM() {
+  const desc = document.getElementById('pm-desc').value.trim();
+  const aset = document.getElementById('pm-aset').value;
+  const tgl = document.getElementById('pm-tgl').value;
+  if (!desc || !tgl) { toast('Deskripsi dan tanggal wajib diisi','err'); return; }
+
+  const checklist = [...document.querySelectorAll('#pmChecklist input')].map(i=>i.value).filter(v=>v.trim());
+  const pms = DB.get('pm');
+  const id = document.getElementById('pmId').value;
+  const pmsLen = pms.length;
+  const wo = id ? pms.find(p=>p.id===id)?.wo : `WO-PM-${String(pmsLen+101).padStart(3,'0')}`;
+  const status = document.getElementById('pm-status').value;
+
+  const obj = {
+    id: id||uid(), wo, aset, tipe: document.getElementById('pm-tipe').value,
+    tech: document.getElementById('pm-tech').value, tgl,
+    durasi: parseFloat(document.getElementById('pm-durasi').value)||2,
+    prio: document.getElementById('pm-prio').value, desc, checklist,
+    material: document.getElementById('pm-material').value,
+    status, biaya: parseFloat(document.getElementById('pm-biaya').value)||0,
+    durasiReal: parseFloat(document.getElementById('pm-durasi-real').value)||0,
+    hasil: document.getElementById('pm-hasil').value,
+  };
+
+  if (id) { const i = pms.findIndex(p=>p.id===id); if(i>-1) pms[i]=obj; }
+  else pms.push(obj);
+  DB.set('pm', pms);
+
+  // Update asset lastpm/nextpm
+  if (status === 'Selesai') {
+    const assets = DB.get('assets');
+    const ai = assets.findIndex(a=>a.id===aset);
+    if (ai>-1) {
+      assets[ai].lastpm = tgl;
+      // calculate next pm
+      const asset = assets[ai];
+      const frekMap = {'Mingguan':7,'2 Mingguan':14,'Bulanan':30,'3 Bulanan':90,'6 Bulanan':180,'Tahunan':365};
+      const days = frekMap[asset.frekpm]||30;
+      const nextD = new Date(tgl); nextD.setDate(nextD.getDate()+days);
+      assets[ai].nextpm = nextD.toISOString().split('T')[0];
+      DB.set('assets', assets);
+    }
+  }
+
+  // Add to history if selesai
+  if (status === 'Selesai' && !id) {
+    const hist = DB.get('history');
+    hist.push({ id:uid(), wo:obj.wo, tipe:'PM', aset, pekerjaan: obj.tipe+': '+desc.slice(0,60),
+      tech:obj.tech, durasi:obj.durasiReal||obj.durasi, selesai:tgl, biaya:obj.biaya });
+    DB.set('history', hist);
+  }
+
+  closeModal('addPMModal');
+  renderPM();
+  toast('Work Order PM disimpan!');
+}
+
+function deletePM(id) {
+  if (!confirm('Hapus WO PM ini?')) return;
+  DB.set('pm', DB.get('pm').filter(p=>p.id!==id));
+  renderPM(); toast('WO PM dihapus','info');
+}
+
+// ===========================
+// CM
+// ===========================
+let cmFilter = 'all';
+function renderCM() {
+  const cms = DB.get('cm');
+  const stats = [
+    {label:'CM Aktif',val:cms.filter(c=>c.status!=='Selesai').length,cls:'s-red'},
+    {label:'Proses',val:cms.filter(c=>c.status==='Proses').length,cls:'s-blue'},
+    {label:'Tunggu Part',val:cms.filter(c=>c.status==='Tunggu Part').length,cls:'s-yellow'},
+    {label:'Selesai',val:cms.filter(c=>c.status==='Selesai').length,cls:'s-green'},
+  ];
+  document.getElementById('cmStats').innerHTML = stats.map(s=>`<div class="stat-card ${s.cls}"><div class="stat-label">${s.label}</div><div class="stat-value">${s.val}</div></div>`).join('');
+
+  let filtered = cmFilter==='all' ? cms : cms.filter(c=>c.status===cmFilter);
+  const tbody = document.getElementById('cmTbl');
+  tbody.innerHTML = filtered.length ? filtered.map(c => `<tr>
+    <td><span class="mono">${c.wo}</span></td>
+    <td><strong>${getAssetName(c.aset)}</strong></td>
+    <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.desc?.slice(0,50)||'—'}</td>
+    <td>${statusBadge(c.prio)}</td>
+    <td>${getTechName(c.tech)}</td>
+    <td style="font-size:12px">${fmtDate(c.waktu?.split('T')[0])}</td>
+    <td>${statusBadge(c.status)}</td>
+    <td>
+      <div style="display:flex;gap:4px">
+        <button class="btn btn-sm btn-primary" onclick="editCM('${c.id}')">Detail</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteCM('${c.id}')"><svg viewBox="0 0 24 24" style="width:13px;height:13px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/></svg></button>
+      </div>
+    </td>
+  </tr>`).join('') : `<tr><td colspan="8"><div class="empty"><p>Tidak ada WO CM dengan filter ini</p></div></td></tr>`;
+}
+
+function openAddCM() {
+  document.getElementById('cmModalTitle').textContent = 'Laporkan Kerusakan (CM)';
+  document.getElementById('cmId').value = '';
+  ['cm-reporter','cm-desc','cm-action','cm-catatan'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('cm-prio').value = 'Sedang';
+  document.getElementById('cm-status').value = 'Baru';
+  document.getElementById('cm-waktu').value = new Date().toISOString().slice(0,16);
+  document.getElementById('cm-eta').value = '';
+  document.getElementById('cm-biaya').value = '';
+  document.getElementById('cm-durasi').value = '';
+  const asetSel = document.getElementById('cm-aset');
+  asetSel.innerHTML = DB.get('assets').map(a=>`<option value="${a.id}">${a.nama} (${a.kode})</option>`).join('');
+  const techSel = document.getElementById('cm-tech');
+  techSel.innerHTML = DB.get('users').filter(u=>u.role!=='Manager').map(u=>`<option value="${u.id}">${u.nama}</option>`).join('');
+  openModal('addCMModal');
+}
+
+function editCM(id) {
+  const c = DB.get('cm').find(x=>x.id===id);
+  if (!c) return;
+  document.getElementById('cmModalTitle').textContent = 'Edit WO CM: '+c.wo;
+  document.getElementById('cmId').value = c.id;
+  document.getElementById('cm-reporter').value = c.reporter||'';
+  document.getElementById('cm-desc').value = c.desc||'';
+  document.getElementById('cm-action').value = c.action||'';
+  document.getElementById('cm-catatan').value = c.catatan||'';
+  document.getElementById('cm-prio').value = c.prio||'Sedang';
+  document.getElementById('cm-status').value = c.status||'Baru';
+  document.getElementById('cm-waktu').value = c.waktu||'';
+  document.getElementById('cm-eta').value = c.eta||'';
+  document.getElementById('cm-biaya').value = c.biaya||'';
+  document.getElementById('cm-durasi').value = c.durasi||'';
+  const asetSel = document.getElementById('cm-aset');
+  asetSel.innerHTML = DB.get('assets').map(a=>`<option value="${a.id}" ${a.id===c.aset?'selected':''}>${a.nama} (${a.kode})</option>`).join('');
+  const techSel = document.getElementById('cm-tech');
+  techSel.innerHTML = DB.get('users').filter(u=>u.role!=='Manager').map(u=>`<option value="${u.id}" ${u.id===c.tech?'selected':''}>${u.nama}</option>`).join('');
+  openModal('addCMModal');
+}
+
+function saveCM() {
+  const desc = document.getElementById('cm-desc').value.trim();
+  if (!desc) { toast('Deskripsi kerusakan wajib diisi','err'); return; }
+  const cms = DB.get('cm');
+  const id = document.getElementById('cmId').value;
+  const wo = id ? cms.find(c=>c.id===id)?.wo : `WO-CM-${String(cms.length+20).padStart(3,'0')}`;
+  const status = document.getElementById('cm-status').value;
+  const aset = document.getElementById('cm-aset').value;
+
+  const obj = {
+    id:id||uid(), wo, aset,
+    prio: document.getElementById('cm-prio').value,
+    reporter: document.getElementById('cm-reporter').value,
+    waktu: document.getElementById('cm-waktu').value,
+    tech: document.getElementById('cm-tech').value,
+    eta: document.getElementById('cm-eta').value,
+    desc, action: document.getElementById('cm-action').value,
+    status, biaya: parseFloat(document.getElementById('cm-biaya').value)||0,
+    durasi: parseFloat(document.getElementById('cm-durasi').value)||0,
+    catatan: document.getElementById('cm-catatan').value,
+  };
+
+  if (id) { const i = cms.findIndex(c=>c.id===id); if(i>-1) cms[i]=obj; } else cms.push(obj);
+  DB.set('cm', cms);
+
+  if (status === 'Selesai') {
+    const hist = DB.get('history');
+    const exists = hist.find(h=>h.wo===wo);
+    if (!exists) {
+      hist.push({ id:uid(), wo, tipe:'CM', aset, pekerjaan: desc.slice(0,80),
+        tech:obj.tech, durasi:obj.durasi, selesai:today(), biaya:obj.biaya });
+      DB.set('history', hist);
+    }
+  }
+
+  closeModal('addCMModal');
+  renderCM();
+  toast('WO CM disimpan!');
+}
+
+function deleteCM(id) {
+  if (!confirm('Hapus WO CM ini?')) return;
+  DB.set('cm', DB.get('cm').filter(c=>c.id!==id));
+  renderCM(); toast('WO CM dihapus','info');
+}
+
+// ===========================
+// CALENDAR
+// ===========================
+let calYear = new Date().getFullYear(), calMonth = new Date().getMonth();
+
+function renderCalendar() {
+  const days = ['Sen','Sel','Rab','Kam','Jum','Sab','Min'];
+  document.getElementById('calHead').innerHTML = days.map(d=>`<div class="cal-head">${d}</div>`).join('');
+
+  document.getElementById('calTitle').textContent = new Date(calYear,calMonth).toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+  const startOffset = (firstDay===0?6:firstDay-1);
+
+  const pms = DB.get('pm');
+  const cms = DB.get('cm');
+  const todayD = new Date().getDate(), todayM = new Date().getMonth(), todayY = new Date().getFullYear();
+
+  let html = '';
+  for (let i=0; i<startOffset; i++) html += '<div></div>';
+
+  for (let d=1; d<=daysInMonth; d++) {
+    const dateStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isToday = d===todayD && calMonth===todayM && calYear===todayY;
+    const dayPMs = pms.filter(p=>p.tgl===dateStr);
+    const dayCMs = cms.filter(c=>c.waktu?.startsWith(dateStr));
+    let eventsHtml = dayPMs.map(p=>`<div class="cal-ev ${p.status==='Selesai'?'done':p.status==='Overdue'?'overdue':'pm'}" title="${getAssetName(p.aset)}: ${p.tipe}">${getAssetName(p.aset).slice(0,8)}</div>`).join('');
+    eventsHtml += dayCMs.map(c=>`<div class="cal-ev cm" title="${getAssetName(c.aset)}: ${c.desc?.slice(0,30)}">${getAssetName(c.aset).slice(0,8)}</div>`).join('');
+
+    html += `<div class="cal-day ${isToday?'today':''}" onclick="toast('${fmtDate(dateStr)}: ${dayPMs.length} PM, ${dayCMs.length} CM','info')">
+      <div class="cal-day-num">${d}</div>
+      <div class="cal-events">${eventsHtml}</div>
+    </div>`;
+  }
+
+  document.getElementById('calDays').innerHTML = html;
+
+  // Schedule table
+  const allEvents = [
+    ...pms.filter(p=>p.tgl.startsWith(`${calYear}-${String(calMonth+1).padStart(2,'0')}`)).map(p=>({date:p.tgl,wo:p.wo,tipe:'PM',aset:p.aset,tech:p.tech,status:p.status})),
+    ...cms.filter(c=>c.waktu?.startsWith(`${calYear}-${String(calMonth+1).padStart(2,'0')}`)).map(c=>({date:c.waktu.split('T')[0],wo:c.wo,tipe:'CM',aset:c.aset,tech:c.tech,status:c.status}))
+  ].sort((a,b)=>a.date.localeCompare(b.date));
+
+  document.getElementById('schedTbl').innerHTML = allEvents.map(e=>`<tr>
+    <td>${fmtDate(e.date)}</td>
+    <td><span class="mono">${e.wo}</span></td>
+    <td>${statusBadge(e.tipe)}</td>
+    <td>${getAssetName(e.aset)}</td>
+    <td>${getTechName(e.tech)}</td>
+    <td>${statusBadge(e.status)}</td>
+  </tr>`).join('') || `<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text3)">Tidak ada event bulan ini</td></tr>`;
+}
+
+function prevMonth() { calMonth--; if(calMonth<0){calMonth=11;calYear--;} renderCalendar(); }
+function nextMonth() { calMonth++; if(calMonth>11){calMonth=0;calYear++;} renderCalendar(); }
+
+// ===========================
+// HISTORY
+// ===========================
+function renderHistory() {
+  let hist = DB.get('history');
+  const search = (document.getElementById('histSearch')?.value||'').toLowerCase();
+  const typeF = document.getElementById('histType')?.value || 'all';
+
+  if (search) hist = hist.filter(h => (h.wo+(getAssetName(h.aset))+h.pekerjaan+(getTechName(h.tech))).toLowerCase().includes(search));
+  if (typeF !== 'all') hist = hist.filter(h => h.tipe === typeF);
+
+  hist.sort((a,b)=>b.selesai.localeCompare(a.selesai));
+  const tbody = document.getElementById('histTbl');
+  tbody.innerHTML = hist.length ? hist.map(h=>`<tr>
+    <td><span class="mono">${h.wo}</span></td>
+    <td>${statusBadge(h.tipe)}</td>
+    <td>${getAssetName(h.aset)}</td>
+    <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${h.pekerjaan}</td>
+    <td>${getTechName(h.tech)}</td>
+    <td>${h.durasi||0} jam</td>
+    <td>${fmtDate(h.selesai)}</td>
+    <td class="fw-bold">${fmtNum(h.biaya)||'—'}</td>
+  </tr>`).join('') : `<tr><td colspan="8"><div class="empty"><p>Tidak ada riwayat ditemukan</p></div></td></tr>`;
+}
+
+// ===========================
+// MONITORING
+// ===========================
+function renderMonitoring() {
+  const pms = DB.get('pm');
+  const cms = DB.get('cm');
+  const hist = DB.get('history');
+  const assets = DB.get('assets');
+
+  const pmDone = pms.filter(p=>p.status==='Selesai').length;
+  const compl = pms.length ? Math.round(pmDone/pms.length*100) : 0;
+  document.getElementById('kpi-compl').textContent = compl+'%';
+  document.getElementById('kpi-break').textContent = cms.filter(c=>c.status!=='Selesai').length;
+  document.getElementById('d-compl').textContent = compl+'%';
+
+  // Critical assets table
+  const critTbl = document.getElementById('criticalTbl');
+  const criticalAssets = assets.slice(0,6);
+  critTbl.innerHTML = criticalAssets.map(a => {
+    const cond = a.kondisi;
+    const isDown = cond === 'Perbaikan';
+    const nextUrgent = a.nextpm && a.nextpm <= tomorrow();
+    const risk = isDown ? 'Kritis' : nextUrgent ? 'Tinggi' : a.kondisi === 'Monitor' ? 'Sedang' : 'Rendah';
+    const uptime = isDown ? '—' : (Math.floor(Math.random()*15)+85)+'%';
+    return `<tr>
+      <td><strong>${a.nama}</strong> <span class="mono" style="font-size:10px">${a.kode}</span></td>
+      <td>${statusBadge(cond)}</td>
+      <td>${isDown?'<span style="color:var(--red)">Downtime</span>':uptime}</td>
+      <td style="font-size:12px">${fmtDate(a.lastpm)||'—'}</td>
+      <td style="font-size:12px;${nextUrgent?'color:var(--red);font-weight:700':''}">${a.nextpm<=tomorrow()?'⚠ Segera':fmtDate(a.nextpm)||'—'}</td>
+      <td>${statusBadge(risk)}</td>
+      <td><button class="btn btn-sm" onclick="viewAsset('${a.id}')">Detail</button></td>
+    </tr>`;
+  }).join('');
+
+  // Distributions
+  const pmByStatus = {};
+  pms.forEach(p => { pmByStatus[p.status] = (pmByStatus[p.status]||0)+1; });
+  document.getElementById('pmDistrib').innerHTML = Object.entries(pmByStatus).map(([k,v]) => `
+    <div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>${k}</span><strong>${v}</strong></div>
+      <div class="prog-bar"><div class="prog-fill" style="width:${Math.round(v/pms.length*100)}%;background:${k==='Selesai'?'var(--green)':k==='Overdue'?'var(--red)':k==='Proses'?'var(--blue)':'#ef9f27'}"></div></div>
+    </div>
+  `).join('');
+
+  const cmByStatus = {};
+  cms.forEach(c => { cmByStatus[c.status] = (cmByStatus[c.status]||0)+1; });
+  document.getElementById('cmDistrib').innerHTML = Object.entries(cmByStatus).map(([k,v]) => `
+    <div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>${k}</span><strong>${v}</strong></div>
+      <div class="prog-bar"><div class="prog-fill" style="width:${Math.round(v/cms.length*100)}%;background:${k==='Selesai'?'var(--green)':k==='Tunggu Part'?'#ef9f27':k==='Proses'?'var(--blue)':'var(--red)'}"></div></div>
+    </div>
+  `).join('');
+}
+
+// ===========================
+// SETTINGS
+// ===========================
+function renderSettings() {
+  const cfg = DB.getObj('settings');
+  document.getElementById('cfg-company').value = cfg.company||'';
+  document.getElementById('cfg-code').value = cfg.code||'';
+  document.getElementById('cfg-industry').value = cfg.industry||'';
+  document.getElementById('cfg-phone').value = cfg.phone||'';
+  document.getElementById('cfg-addr').value = cfg.addr||'';
+  document.getElementById('cfg-pdfhead').value = cfg.pdfhead||'';
+  document.getElementById('cfg-h1').value = cfg.h1||'1';
+  document.getElementById('cfg-notif-pm').checked = cfg.notifPM !== false;
+  document.getElementById('cfg-notif-cm').checked = cfg.notifCM !== false;
+  document.getElementById('cfg-notif-todo').checked = cfg.notifTodo !== false;
+  document.getElementById('cfg-notif-overdue').checked = cfg.notifOverdue !== false;
+
+  // Storage size
+  let size = 0;
+  for (let k in localStorage) { if (k.startsWith('erp_')) size += (localStorage[k]||'').length; }
+  document.getElementById('storageSize').textContent = (size/1024).toFixed(1)+' KB';
+  const ls = localStorage.getItem('erp_lastSave');
+  document.getElementById('lastSaved').textContent = ls ? new Date(ls).toLocaleString('id-ID') : '—';
+
+  // Users
+  renderUsers();
+}
+
+function renderUsers() {
+  const users = DB.get('users');
+  document.getElementById('userTbl').innerHTML = users.map(u=>`<tr>
+    <td class="fw-bold">${u.nama}</td>
+    <td>${statusBadge(u.role)}</td>
+    <td>${u.dept||'—'}</td>
+    <td>${u.tlp||'—'}</td>
+    <td><span class="badge b-green">Aktif</span></td>
+    <td>
+      <button class="btn btn-sm" onclick="editUser('${u.id}')"><svg viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+      <button class="btn btn-sm btn-danger" onclick="deleteUser('${u.id}')"><svg viewBox="0 0 24 24" style="width:13px;height:13px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/></svg></button>
+    </td>
+  </tr>`).join('');
+}
+
+function saveSettings() {
+  const cfg = {
+    company: document.getElementById('cfg-company').value,
+    code: document.getElementById('cfg-code').value,
+    industry: document.getElementById('cfg-industry').value,
+    phone: document.getElementById('cfg-phone').value,
+    addr: document.getElementById('cfg-addr').value,
+    pdfhead: document.getElementById('cfg-pdfhead').value,
+    h1: document.getElementById('cfg-h1').value,
+    notifPM: document.getElementById('cfg-notif-pm').checked,
+    notifCM: document.getElementById('cfg-notif-cm').checked,
+    notifTodo: document.getElementById('cfg-notif-todo').checked,
+    notifOverdue: document.getElementById('cfg-notif-overdue').checked,
+  };
+  DB.setObj('settings', cfg);
+  document.getElementById('companyTag').textContent = cfg.company;
+  toast('Pengaturan berhasil disimpan!');
+}
+
+function editUser(id) {
+  const u = DB.get('users').find(x=>x.id===id);
+  if (!u) return;
+  document.getElementById('userId').value = u.id;
+  document.getElementById('u-nama').value = u.nama;
+  document.getElementById('u-role').value = u.role;
+  document.getElementById('u-dept').value = u.dept||'';
+  document.getElementById('u-tlp').value = u.tlp||'';
+  openModal('addUserModal');
+}
+
+function saveUser() {
+  const nama = document.getElementById('u-nama').value.trim();
+  if (!nama) { toast('Nama wajib diisi','err'); return; }
+  const users = DB.get('users');
+  const id = document.getElementById('userId').value;
+  const obj = { id:id||uid(), nama, role:document.getElementById('u-role').value, dept:document.getElementById('u-dept').value, tlp:document.getElementById('u-tlp').value };
+  if (id) { const i = users.findIndex(u=>u.id===id); if(i>-1) users[i]=obj; } else users.push(obj);
+  DB.set('users', users);
+  closeModal('addUserModal');
+  renderUsers();
+  toast('Pengguna disimpan!');
+}
+
+function deleteUser(id) {
+  if (DB.get('users').length <= 1) { toast('Minimal 1 pengguna harus ada','err'); return; }
+  if (!confirm('Hapus pengguna ini?')) return;
+  DB.set('users', DB.get('users').filter(u=>u.id!==id));
+  renderUsers(); toast('Pengguna dihapus','info');
+}
+
+// ===========================
+// QR CODE
+// ===========================
+function showQR(assetId) {
+  const a = DB.get('assets').find(x=>x.id===assetId);
+  if (!a) return;
+  document.getElementById('qrAssetName').textContent = `${a.nama} — ${a.kode}`;
+  const grid = document.getElementById('qrGrid');
+  // Generate pseudo-QR pattern based on asset code
+  const seed = a.kode.split('').reduce((acc,c)=>acc+c.charCodeAt(0),0);
+  let rng = seed;
+  const next = () => { rng = (rng*1103515245+12345)&0x7fffffff; return rng; };
+  // Force QR corner patterns
+  const cells = Array(49).fill(0).map((_,i) => {
+    const row = Math.floor(i/7), col = i%7;
+    if ((row<3&&col<3)||(row<3&&col>3)||(row>3&&col<3)) return 1;
+    return next()%3===0?1:0;
+  });
+  grid.innerHTML = cells.map(c=>`<div class="qr-cell" style="background:${c?'#000':'#fff'}"></div>`).join('');
+  openModal('qrModal');
+}
+
+function printAssetQR() {
+  openModal('qrModal');
+}
+
+// ===========================
+// NOTIFICATIONS
+// ===========================
+function renderNotifs() {
+  const pms = DB.get('pm');
+  const todos = DB.get('todos');
+  const notifs = [];
+
+  // H1 PMs
+  pms.filter(p=>p.tgl===tomorrow()&&p.status!=='Selesai').forEach(p => {
+    notifs.push({type:'warn',msg:`⚠ H-1: PM ${getAssetName(p.aset)} (${p.wo}) harus dikerjakan besok`});
+  });
+  // Overdue PMs
+  pms.filter(p=>p.status==='Overdue').forEach(p => {
+    notifs.push({type:'err',msg:`🔴 Overdue: ${p.wo} — ${getAssetName(p.aset)}`});
+  });
+  // Active CMs
+  DB.get('cm').filter(c=>c.status!=='Selesai').slice(0,3).forEach(c => {
+    notifs.push({type:'info',msg:`🔧 CM Aktif: ${c.wo} — ${getAssetName(c.aset)} (${c.status})`});
+  });
+  // H1 todos
+  todos.filter(t=>t.tgl===tomorrow()&&!t.done).forEach(t => {
+    notifs.push({type:'warn',msg:`📋 H-1 Todo: ${t.judul}`});
+  });
+
+  const list = document.getElementById('notifList');
+  list.innerHTML = notifs.length ? notifs.map(n => `
+    <div style="padding:12px 16px;border-bottom:1px solid var(--border);font-size:13px;background:${n.type==='warn'?'var(--bg-yellow)':n.type==='err'?'var(--bg-red)':'var(--bg-blue)'}">
+      ${n.msg}
+    </div>
+  `).join('') : '<div style="padding:24px;text-align:center;color:var(--text3)">Tidak ada notifikasi baru ✓</div>';
+
+  document.getElementById('notifCount').textContent = notifs.length;
+}
+
+function clearNotifs() {
+  document.getElementById('notifCount').textContent = '0';
+  toast('Semua notifikasi dibaca','info');
+}
+
+// ===========================
+// PDF EXPORT (using jsPDF)
+// ===========================
+function exportPDF(type) {
+  openModal('pdfProgressModal');
+  let pct = 0;
+  const bar = document.getElementById('pdfBar');
+  const pctEl = document.getElementById('pdfPct');
+  const titles = {
+    dashboard:'Dashboard Overview', assets:'Data Aset', preventive:'Laporan PM',
+    corrective:'Laporan CM', todo:'Todo Harian', history:'Riwayat Maintenance',
+    monitoring:'Monitoring KPI', all:'Laporan Komprehensif'
+  };
+  document.getElementById('pdfProgTitle').textContent = 'Membuat: '+titles[type];
+  const tick = setInterval(() => {
+    pct = Math.min(pct + (Math.random()*20+5), 90);
+    bar.style.width = pct+'%';
+    pctEl.textContent = Math.round(pct)+'%';
+  }, 150);
+
+  setTimeout(() => {
+    clearInterval(tick);
+    bar.style.width = '100%';
+    pctEl.textContent = '100%';
+
+    try {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+      const cfg = DB.getObj('settings');
+      const company = cfg.company || 'PT. Industri Nusantara';
+      const now = new Date().toLocaleDateString('id-ID',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+      // Header
+      doc.setFillColor(24,95,165);
+      doc.rect(0,0,210,28,'F');
+      doc.setTextColor(255,255,255);
+      doc.setFontSize(16); doc.setFont(undefined,'bold');
+      doc.text('ERP Maintenance Pro', 14, 12);
+      doc.setFontSize(10); doc.setFont(undefined,'normal');
+      doc.text(company, 14, 20);
+      doc.text('Dicetak: '+now, 210-14, 20, {align:'right'});
+      doc.setTextColor(0,0,0);
+      doc.setFontSize(14); doc.setFont(undefined,'bold');
+      doc.text(titles[type] || type, 14, 40);
+      doc.setFont(undefined,'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(100,100,100);
+      doc.text(cfg.pdfhead||'', 14, 47);
+      doc.setTextColor(0,0,0);
+
+      let y = 55;
+
+      const addTable = (head, rows, startY) => {
+        doc.autoTable({
+          head:[head], body:rows, startY,
+          styles:{fontSize:8,cellPadding:2.5},
+          headStyles:{fillColor:[24,95,165],textColor:255,fontStyle:'bold'},
+          alternateRowStyles:{fillColor:[245,245,245]},
+          margin:{left:14,right:14},
+          theme:'grid'
+        });
+        return doc.lastAutoTable.finalY + 8;
+      };
+
+      if (type==='assets' || type==='all') {
+        doc.setFontSize(12); doc.setFont(undefined,'bold');
+        doc.text('Data Aset ('+DB.get('assets').length+' item)', 14, y); y+=6;
+        doc.setFont(undefined,'normal');
+        const rows = DB.get('assets').map(a=>[a.kode,a.nama,getCatName(a.kategori),getLocName(a.lokasi),a.kondisi,fmtDate(a.lastpm),fmtDate(a.nextpm)]);
+        y = addTable(['Kode','Nama Aset','Kategori','Lokasi','Kondisi','Last PM','Next PM'],rows,y);
+      }
+      if (type==='preventive' || type==='all') {
+        if (type==='all') { doc.addPage(); y=20; }
+        doc.setFontSize(12); doc.setFont(undefined,'bold');
+        doc.text('Laporan Preventive Maintenance', 14, y); y+=6;
+        doc.setFont(undefined,'normal');
+        const rows = DB.get('pm').map(p=>[p.wo,getAssetName(p.aset),p.tipe,getTechName(p.tech),fmtDate(p.tgl),p.status]);
+        y = addTable(['WO#','Aset','Tipe PM','Teknisi','Tgl Jadwal','Status'],rows,y);
+      }
+      if (type==='corrective' || type==='all') {
+        if (type==='all') { doc.addPage(); y=20; }
+        doc.setFontSize(12); doc.setFont(undefined,'bold');
+        doc.text('Laporan Corrective Maintenance', 14, y); y+=6;
+        const rows = DB.get('cm').map(c=>[c.wo,getAssetName(c.aset),c.prio,getTechName(c.tech),fmtDate(c.waktu?.split('T')[0]),c.status]);
+        y = addTable(['WO#','Aset','Prioritas','Teknisi','Dilaporkan','Status'],rows,y);
+      }
+      if (type==='todo' || type==='all') {
+        if (type==='all') { doc.addPage(); y=20; }
+        doc.setFontSize(12); doc.setFont(undefined,'bold');
+        doc.text('Todo Harian', 14, y); y+=6;
+        const rows = DB.get('todos').map(t=>[t.judul,fmtDate(t.tgl),getTechName(t.tech),t.prio,t.done?'✓ Selesai':'Pending',t.h1?'Ya':'Tidak']);
+        y = addTable(['Pekerjaan','Tanggal','Teknisi','Prioritas','Status','H-1'],rows,y);
+      }
+      if (type==='history' || type==='all') {
+        if (type==='all') { doc.addPage(); y=20; }
+        doc.setFontSize(12); doc.setFont(undefined,'bold');
+        doc.text('Riwayat Maintenance', 14, y); y+=6;
+        const rows = DB.get('history').map(h=>[h.wo,h.tipe,getAssetName(h.aset),h.pekerjaan.slice(0,40),getTechName(h.tech),h.durasi+'j',fmtDate(h.selesai),'Rp'+fmtNum(h.biaya)]);
+        y = addTable(['WO#','Tipe','Aset','Pekerjaan','Teknisi','Durasi','Selesai','Biaya'],rows,y);
+      }
+      if (type==='dashboard' || type==='monitoring') {
+        const assets = DB.get('assets'); const pms = DB.get('pm'); const cms = DB.get('cm');
+        doc.setFontSize(11); doc.text('Ringkasan Sistem', 14, y); y+=8;
+        const sumData = [
+          ['Total Aset',assets.length], ['Aset Aktif',assets.filter(a=>a.kondisi==='Aktif').length],
+          ['Total WO PM',pms.length], ['PM Selesai',pms.filter(p=>p.status==='Selesai').length],
+          ['CM Aktif',cms.filter(c=>c.status!=='Selesai').length], ['PM Compliance',(pms.length?Math.round(pms.filter(p=>p.status==='Selesai').length/pms.length*100):0)+'%']
+        ];
+        y = addTable(['Indikator','Nilai'],sumData,y);
+      }
+
+      // Footer
+      const totalPages = doc.getNumberOfPages();
+      for (let i=1;i<=totalPages;i++) {
+        doc.setPage(i);
+        doc.setFontSize(8); doc.setTextColor(150,150,150);
+        doc.line(14,285,196,285);
+        doc.text(company+' · ERP Maintenance Pro · Halaman '+i+'/'+totalPages, 14, 290);
+        doc.text('DOKUMEN RESMI - KONFIDENSIAL', 196, 290, {align:'right'});
+      }
+
+      doc.save(`ERP-${type}-${today()}.pdf`);
+      setTimeout(() => {
+        closeModal('pdfProgressModal');
+        toast('PDF berhasil diunduh!','ok');
+      }, 400);
+    } catch(e) {
+      closeModal('pdfProgressModal');
+      toast('Error membuat PDF: '+e.message,'err');
+      console.error(e);
+    }
+  }, 1200);
+}
+
+// ===========================
+// DATA MANAGEMENT
+// ===========================
+function syncData() {
+  localStorage.setItem('erp_lastSave', new Date().toISOString());
+  renderSettings();
+  toast('Data berhasil disinkronisasi!');
+}
+
+function exportData() {
+  const data = {};
+  ['users','categories','locations','assets','pm','cm','todos','history'].forEach(k => { data[k] = DB.get(k); });
+  data['settings'] = DB.getObj('settings');
+  const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `erp-backup-${today()}.json`;
+  a.click();
+  toast('Data berhasil diekspor!');
+}
+
+function importData() {
+  document.getElementById('importFileInput').click();
+}
+
+function handleImport(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = evt => {
+    try {
+      const data = JSON.parse(evt.target.result);
+      if (!confirm('Import akan menimpa semua data yang ada. Lanjutkan?')) return;
+      ['users','categories','locations','assets','pm','cm','todos','history'].forEach(k => {
+        if (data[k]) DB.set(k, data[k]);
+      });
+      if (data.settings) DB.setObj('settings', data.settings);
+      renderSettings();
+      renderDashboard();
+      toast('Data berhasil diimport!');
+    } catch(err) {
+      toast('File JSON tidak valid','err');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+function clearAllData() {
+  if (!confirm('PERHATIAN: Ini akan menghapus SEMUA data. Pastikan sudah backup. Lanjutkan?')) return;
+  if (!confirm('Konfirmasi sekali lagi: hapus semua data?')) return;
+  ['users','categories','locations','assets','pm','cm','todos','history'].forEach(k => localStorage.removeItem('erp_'+k));
+  location.reload();
+}
+
+function resetToSample() {
+  if (!confirm('Reset ke data contoh? Data saat ini akan hilang.')) return;
+  ['users','categories','locations','assets','pm','cm','todos','history','settings'].forEach(k => localStorage.removeItem('erp_'+k));
+  seedData();
+  location.reload();
+}
+
+// ===========================
+// TAB HELPERS
+// ===========================
+function stab(id, el) {
+  document.querySelectorAll('[id^="stab-"]').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  const pane = document.getElementById('stab-'+id);
+  if (pane) pane.classList.add('active');
+  if (el) el.classList.add('active');
+}
+
+function dtab(id, el) {
+  document.querySelectorAll('[id^="dtab-"]').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  const pane = document.getElementById('dtab-'+id);
+  if (pane) pane.classList.add('active');
+  if (el) el.classList.add('active');
+}
+
+// ===========================
+// ONLINE / OFFLINE DETECTION
+// ===========================
+function updateConnStatus() {
+  const online = navigator.onLine;
+  const badge = document.getElementById('connBadge');
+  const label = document.getElementById('connLabel');
+  const offStat = document.getElementById('offlineConnStatus');
+  badge.className = 'conn-badge' + (online?'':' offline');
+  badge.querySelector('.conn-dot').style.background = online?'currentColor':'currentColor';
+  if (label) label.textContent = online?'Online':'Offline';
+  if (offStat) offStat.textContent = online?'Online ✓':'Offline — Data tersimpan lokal';
+}
+window.addEventListener('online', updateConnStatus);
+window.addEventListener('offline', updateConnStatus);
+
+// ===========================
+// INIT
+// ===========================
+document.addEventListener('DOMContentLoaded', () => {
+  seedData();
+  renderDashboard();
+  renderNotifs();
+  updateConnStatus();
+
+  // open notif button triggers notif render
+  document.querySelector('button[onclick="openModal(\'notifModal\')"]')?.addEventListener('click', renderNotifs);
+
+  // open todo
+  document.querySelector('button[onclick="openModal(\'addTodoModal\')"]')?.addEventListener('click', openAddTodo);
+  document.querySelector('button[onclick="openAddCat()"]')?.addEventListener('click', openAddCat);
+
+  // Check H1 on load and show toast
+  const h1 = DB.get('todos').filter(t=>t.tgl===tomorrow()&&!t.done);
+  const h1PM = DB.get('pm').filter(p=>p.tgl===tomorrow()&&p.status!=='Selesai');
+  if (h1.length || h1PM.length) {
+    setTimeout(() => toast(`⚠ ${h1.length+h1PM.length} pekerjaan H-1 menanti persiapan besok!`,'info'), 1000);
+  }
+});
+</script>
+</body>
+</html>
